@@ -13,11 +13,13 @@ function Viaje(M) {
     plano(0, o.map((v, i) => ojo[i] + (v - ojo[i]) * f), [s.w * b * f, -s.w * a * f, 0], [0, 0, s.h * f], { t: 's_' + n, giro, color: [...c, 1] });
   };
   const brillo = (x, y, z, r, c, k) => { const [a, b] = V.v; plano(2, [x, y, z - r], [2 * r * b, -2 * r * a, 0], [0, 0, 2 * r], { color: [...c, k] }); };
+  // los tres de la playa son un relieve sobre la ladera, pintado con la foto del lado por el que pasa la silla
+  const tumbados = () => { const a = (D.phi[2] - 26) * RAD, c = Math.cos(a), s = Math.sin(a), [mx, my] = sitio(2, .24, .62), dx = V.x - mx, dy = V.y - my, x = dx * c + dy * s, y = -dx * s + dy * c + .43; return Math.max(0, Math.min(4, Math.round((50 - Math.atan2(x, -y) / RAD) / 30))); };
   const cuadro = v => Math.floor(P.t * v);
   function camara() {
     const [x, y, ru, mi, la] = via(P.s), { ka: A, kb: B } = D, v = [Math.cos(mi * RAD), Math.sin(mi * RAD)], q = P.arranca ? suave(P.t - P.arranca, .7, 1.9) : 0;
     let fuera = 0; for (let i = 0; i < 3; i++) fuera = Math.max(fuera, Math.min(1, Math.max(0, Math.min(P.s - A[i], B[i] - P.s) / 2.2))); fuera *= fuera * (3 - 2 * fuera);
-    const playa = suave(P.s, A[2] + 1.2, A[2] + 3) * (1 - suave(P.s, B[2] - 2.4, B[2] - .4)), u = P.arranca ? suave(P.t - P.arranca, 0, .9) : 0;
+    const playa = suave(P.s, A[2] + 2.3, A[2] + 4.2) * (1 - suave(P.s, B[2] - 2.4, B[2] - .4)), u = P.arranca ? suave(P.t - P.arranca, 0, .9) : 0;
     const d = u < 1 ? 2.95 - .95 * u : 2 + .42 * q + .4 * playa, z = u < 1 ? 1.2 + .76 * u : 1.96 - .06 * q + .06 * playa, lado = la + .25 * (1 - u);
     Object.assign(V, { v, x: x - v[0] * d + v[1] * lado, y: y - v[1] * d - v[0] * lado, z: z + .006 * Math.sin(P.s * 5), hz: (u < 1 ? 250 - 45 * u : 205 + 27 * q - 26 * fuera - 8 * playa) / 640, k: (400 + 25 * q + 45 * fuera + 50 * playa) / 400 });
     return [x, y, ru, mi, u];
@@ -52,17 +54,16 @@ function Viaje(M) {
           const [x, y, ru, mi, u] = camara(), a = ambiente(P.s), { ka: A, kb: B } = D, j = [0, 1, 2].filter(i => P.s > B[i] + 3.2).length, k = cuadro(8), act = [j, j + 1, j + 2].filter(q => q < 4), hay = i => act.includes(i);
           M.limpia(...a.slice(10, 13)); M.curva(0, 0); M.niebla(a.slice(3, 6), 9, 16, .45);
           for (const e of act) {
-            const o = D.ori[e]; M.tinte([1, 1, 1]); M.cuarto(...o, 0); malla('v_e' + e); malla('v_r' + e); if (e === 2) malla('v_duna');
+            const o = D.ori[e]; M.tinte([1, 1, 1]); M.cuarto(...o, 0); malla('v_e' + e); malla('v_r' + e); if (e === 2) { malla('v_duna'); malla('v_tres' + tumbados()); }
             if (e < 3) for (let f = 0; f < 3; f++) { const n = (f + (k >> 1)) % 3 ? .84 : 1; M.tinte([n, n, n]); malla(`v_b${e}${f}`); }
           }
           M.tinte([1, 1, 1]); M.planos(); const b = .006 * Math.sin(k * .45), va = (i, x0, y0, ...r) => pega(r[0], ...sitio(i, x0, y0), ...r.slice(1));
-          if (hay(0)) { va(0, -.2, 1.24, k % 28 >= 14 ? 'g_cuna_b' : 'g_cuna', -.17 + b); va(0, .74, 1.1, k % 22 >= 6 && k % 22 < 17 ? 'f_camam_b' : 'f_camam', .02); }
+          if (hay(0)) { const g = Math.max(0, Math.min(5, Math.round((90 + D.phi[0] - mi) / 20) + 2)); va(0, -.16, 1.22, `g_cama${g}${k % 28 >= 14 ? '_b' : ''}`, -.25 + b, [1, 1, 1], 0, 1); va(0, .74, 1.1, k % 22 >= 6 && k % 22 < 17 ? 'f_camam_b' : 'f_camam', .02); }
           if (hay(1)) { // da la vuelta al sendero; cuando lo sueltas, ya va solo
             const r = P.an * RAD, bx = .25 + 1.45 * Math.cos(r), by = 1.3 + .95 * Math.sin(r), iz = Math.sin(r) < 0, fa = Math.max(P.an, -78) * RAD, fx = .25 + 1.45 * Math.cos(fa) + .88 - .22 * P.lejos, fy = 1.3 + .95 * Math.sin(fa) + .1 + .55 * P.lejos;
             M.sombra(...sitio(1, bx, by), .02, .42, .3); M.sombra(...sitio(1, fx, fy), .02, .32, .3); const contento = P.suelta && P.t - P.suelta < 3;
             va(1, bx, by, `nn_${contento ? 'bicy' : 'bici'}_${k % 4}`, -.085 + .006 * (k % 2), [1, 1, 1], iz ? 0 : 1); va(1, fx, fy, P.suelta ? (k % 4 < 2 ? 'f_suelta' : 'f_suelta_b') : 'f_corre_' + k % 4, -.02 + .02 * (k % 2) * !P.suelta); va(1, -.35, 3.16, 'gato', .42);
           }
-          if (hay(2)) { const c = -26 * RAD; va(2, .24 - .02 * Math.cos(c) + .1 * Math.sin(c), .62 - .02 * Math.sin(c) - .1 * Math.cos(c), 'p_grupo', b); }
           // él, en la silla: el dibujo cambia con el ángulo desde el que se le mira
           const c = a.slice(7, 10).map(v => Math.min(1, v * .98)); M.sombra(x, y, .1, .42, .4);
           if (u < 1) { const g = P.arranca ? Math.min(6, 1 + Math.floor((P.t - P.arranca) * 7)) : 0; pega(!g && k % 26 < 1 ? 's_frente_p' : GIRO[g], x, y, -.2 - .07 * u, c, 0, .8); }
