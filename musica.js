@@ -149,11 +149,16 @@ const Musica = (() => {
     if (si && sueltos[fondo]) { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = sueltos[fondo]; s.loop = true; s.loopStart = .1; s.loopEnd = 8.1; g.gain.value = 0; g.gain.setTargetAtTime(.5, ctx.currentTime, 1); s.connect(g).connect(ctx.destination); s.start(0, .1); mar = [s, g]; }
     if (!si && mar) { mar[1].gain.setTargetAtTime(0, ctx.currentTime, .2); mar[0].stop(ctx.currentTime + 1); mar = null; }
   }
+  function calla(si) { // la canción se apaga del todo y el fondo queda muy lejos, como en otra planta
+    if (!ctx || !enHistoria) return;
+    if (bus) bus.gain.setTargetAtTime(si ? 0 : .07, ctx.currentTime, 1);
+    if (mar) mar[1].gain.setTargetAtTime(si ? .04 : .5, ctx.currentTime, 1);
+  }
   function paso() {
     if (!ctx || !pasos.length || ctx.state !== 'running') return;
     const s = ctx.createBufferSource(), g = ctx.createGain();
     s.buffer = pasos[Math.random() * pasos.length | 0]; s.playbackRate.value = .94 + Math.random() * .12; g.gain.value = .22;
     s.connect(g).connect(ctx.destination); s.start();
   }
-  return { abre: () => { abre(); ctx.resume(); }, toca, paso, sitio, trae, historia, sonidito, reloj: reloj333, soplo, campanas, bola, tela, voz, blup: () => suena(sueltos.blup, .4, var_(.9, 1.2)), plof: () => suena(sueltos.plof, .7), pausa: si => { if (ctx) si ? ctx.suspend() : ctx.resume(); } };
+  return { abre: () => { abre(); ctx.resume(); }, toca, paso, sitio, trae, historia, calla, sonidito, reloj: reloj333, soplo, campanas, bola, tela, voz, blup: () => suena(sueltos.blup, .4, var_(.9, 1.2)), plof: () => suena(sueltos.plof, .7), pausa: si => { if (ctx) si ? ctx.suspend() : ctx.resume(); } };
 })();

@@ -41,7 +41,7 @@ function Nino(M) {
       const a = AVISOS[P.aviso];
       if (a && !P.cambiando && P.y >= a[0] && P.calla > (P.aviso ? 2.7 : .7)) { P.aviso++; P.calla = 0; di(a[1], a[2], 2.4); if (a[3]) { P.mira = a[3]; P.tmira = 1.9; } }
       const sube = P.y > 10 && Math.abs(Math.abs(P.x) - 1.35) < .6 && P.aviso === AVISOS.length; accion(sube ? 'v_SUBIR' : null);
-      if (mando.verbo && sube && !P.mira) { P.lado = Math.sign(P.x); P.fase = 'sube'; P.tf = 0; P.v = P.vx = 0; M.cartela(null); M.flechas(false); }
+      if (mando.verbo && sube && !P.mira) { P.lado = Math.sign(P.x); P.fase = 'sube'; P.tf = 0; Musica.calla(true); P.v = P.vx = 0; M.cartela(null); M.flechas(false); }
       V.x += (P.x * .72 - V.x) * k; V.y += (Math.max(-.95, P.y - 3.1) - V.y) * k; V.z = 1.72; V.hz = .40;
     } else if (f === 'sube') { // la escalera mecánica lo lleva
       const s = Math.max(0, Math.min(1, (P.tf - .5) / 4.6)); P.x = cerca(P.x, 1.35 * P.lado, 1 - Math.exp(-5 * dt)); P.y = 10.45 + Math.min(1, P.tf / .5) * .55 + 5.2 * s; P.z = 3.75 * s;
@@ -61,7 +61,7 @@ function Nino(M) {
       if (P.tf > 4.2) { P.fase = 'adios'; P.tf = 0; }
     } else if (f === 'adios') {
       V.y += (.55 - V.y) * k; V.z += (1.47 - V.z) * k;
-      if (P.tf > 2.8 && !P.cambiando) cambia(() => { Object.assign(P, { fase: 'casa', x: 0, y: 1.5, v: 0, vx: 0, accion: null }); Object.assign(V, { x: 0, y: -.95, z: 1.72, hz: .40 }); M.flechas(true); M.cartela('v_AVANZAR'); });
+      if (P.tf > 2.8 && !P.cambiando) cambia(() => { Object.assign(P, { fase: 'casa', x: 0, y: 1.5, v: 0, vx: 0, accion: null }); Musica.calla(false); Object.assign(V, { x: 0, y: -.95, z: 1.72, hz: .40 }); M.flechas(true); M.cartela('v_AVANZAR'); });
     } else if (f === 'casa') { // de vuelta: entre los abrigos está su cuarto
       P.x = Math.max(-2.6, Math.min(2.6, P.x)); P.y = Math.max(1.3, P.y); for (const [ox, oy, r] of OBST.slice(1, 3)) { const dx = P.x - ox || .01, dy = P.y - oy, d = Math.hypot(dx, dy); if (d < r) { P.x = ox + dx / d * r; P.y = oy + dy / d * r; } }
       if (P.y > 5.6) P.x *= Math.exp(-3 * dt);
