@@ -34,7 +34,7 @@ const ENTRADAS = [
   { sala: 'calle', x: 12.6, nombre: 't1', luz: [1, .8, .45], h: [4.8, 2.4, 1.6] },    // la casa del revés
   { sala: 'calle', x: 15.6, nombre: 't1', luz: [.5, .8, 1], h: [3.4, .2, 1.1] }       // el charco con otro cielo
 ];
-if (self.Viaje) Object.assign(ENTRADAS[1], { nombre: 'tv', juega: 'viaje' }); // el viaje en silla, por el póster
+if (self.Viaje) Object.assign(ENTRADAS[1], { nombre: 'tv', juega: 'viaje' }); // el viaje en silla: por el póster
 for (const e of ENTRADAS) e.sala ??= 'cuarto';
 
 // ---------- piezas dibujadas (cartelas, logo, flechas)
@@ -131,7 +131,7 @@ const cargaTodo = d => Promise.all([...Object.entries(d.tx).map(([n, u]) => text
 // cada historia trae lo suyo en su archivo, datos_*.js; se pide al empezar a jugar, o al entrar si aún no ha llegado
 const trozos = {};
 function trae(k) {
-  return trozos[k] ??= new Promise((si, no) => { const e = document.createElement('script'); e.src = `datos_${k}.js?v=202612242040`; e.onload = si; e.onerror = no; document.head.append(e); })
+  return trozos[k] ??= new Promise((si, no) => { const e = document.createElement('script'); e.src = `datos_${k}.js?v=202612242102`; e.onload = si; e.onerror = no; document.head.append(e); })
     .then(async () => { const d = TROZOS[k]; Object.assign(DATOS.s, d.s); Object.assign(DATOS.i, d.i); for (const n in d.m) ponMalla(n, d.m[n]); Musica.trae(d.son); await cargaTodo(d); })
     .catch(e => { delete trozos[k]; throw e; });
 }
@@ -329,7 +329,7 @@ function casa() {
     gl.uniform3f(Pcuarto.u.sube, 0, 0, .07 * Math.sin(Math.floor(E.t * 12) / 12 * 1.7)); malla('flota');
   }
   gl.bindVertexArray(vacio); lente(Pplano);
-  if (E.sala === 'cuarto' && texturas.dibujo) plano(0, [3, 4.88, .25], [1.75, 0, 0], [0, 0, 2.4], { t: 'dibujo' }); // el póster: el dibujo de los dos en la silla
+  if (E.sala === 'cuarto' && texturas.dibujo) plano(0, [3, 4.88, .22], [1.86, 0, 0], [0, 0, 2.1], { t: 'dibujo' }); // el póster: dos dibujos infantiles a crayón
   // luces y sombra
   sombra(E.x, E.y, .02, .42, .62);
   luz(() => ENTRADAS.forEach((e, i) => { if (lejos(e, E.cam) < 4) { const r = e.h[2] * 1.1; plano(2, [e.x, e.h[0], e.h[1] - r], [2 * r, 0, 0], [0, 0, 2 * r], { color: [...e.luz, E.luz[i]] }); } }));
