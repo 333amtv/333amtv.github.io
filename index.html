@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>3:33</title>
+<meta name="claude:search" content="Juego web en vertical para el móvil. Una habitación en 3D de estilo videojuego antiguo, a las 3:33: el personaje camina con dos flechas y, al acercarse a la cama, un póster, un armario, dos trampillas o la puerta de la calle, se oyen los sonidos de cada historia. Una escalera baja a la cocina. La cama se puede jugar: un túnel de sábanas, un mar de bolas, un oso que cuenta y una tarta con velas. El armario también: un centro comercial de noche con megafonía, escaleras mecánicas y un mostrador de información. Menú con cartelas verdes para jugar y elegir música.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#180c18">
+<style>
+html,body{margin:0;height:100%;background:#180c18;overflow:hidden;overscroll-behavior:none}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;touch-action:none}
+#marco{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);overflow:hidden;background:#3a2230}
+canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+/* cada pieza es un dibujo de 540 px de ancho; --u es lo que mide un pixel suyo */
+.p{position:absolute;left:50%;padding:0;border:0;background:none center/100% 100% no-repeat;image-rendering:pixelated;width:calc(var(--w)*var(--u));height:calc(var(--h)*var(--u));margin-left:calc(var(--w)*var(--u)/-2);transition:transform .38s cubic-bezier(.5,0,.8,.5),opacity .2s}
+button.p{cursor:pointer}
+button.p:active{filter:brightness(1.12)}
+button.p:focus-visible{outline:4px solid #ffce54;outline-offset:3px}
+.abajo{transform:translateY(calc(420*var(--u)))}
+.nada{opacity:0;pointer-events:none}
+#logo{bottom:calc(212*var(--u))}#jugar{bottom:calc(118*var(--u))}#musica{bottom:calc(24*var(--u))}
+#izq,#der{bottom:calc(56*var(--u))}
+#izq{left:calc(82*var(--u))}#der{left:auto;right:calc(82*var(--u));margin-right:calc(var(--w)*var(--u)/-2)}
+#nombre{bottom:calc(196*var(--u));transition:none}
+#dicho{bottom:calc(286*var(--u));transition:none}
+#verbo{bottom:calc(66*var(--u));transition:none}
+#verbo.salta{animation:salta .22s steps(3)}
+@keyframes salta{0%{transform:scale(.7)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
+#volver{left:calc(18*var(--u));margin-left:0;top:calc(20*var(--u))}
+#tapa{position:absolute;inset:0;pointer-events:none;opacity:0}
+#cintas{position:absolute;inset:0;background:rgba(40,16,52,.66);visibility:hidden}
+#cintas.ver{visibility:visible}
+#menu:has(~#cintas.ver),#mando:has(~#cintas.ver),#mando:has(~#cintas.ver) *{visibility:hidden}
+#elige{top:calc(var(--alto)*.09)}#listo{bottom:calc(56*var(--u))}
+#lista{position:absolute;left:0;right:0;top:calc(var(--alto)*.19);bottom:calc(200*var(--u));display:flex;flex-direction:column;justify-content:space-between}
+#lista .p{position:relative;flex:none}
+#girar{position:fixed;inset:0;background:#180c18;display:none;place-items:center}
+#girar .p{position:static;margin:0;--u:min(1.1px,.24vh)}
+#aviso{position:absolute;inset:0;display:grid;place-items:center;color:#fff4d6;font:18px/1.4 sans-serif;text-align:center;padding:24px}
+</style>
+</head>
+<body>
+<main id="marco">
+  <canvas id="c" aria-label="Tu habitación"></canvas>
+  <div id="menu"></div>
+  <div id="mando"></div>
+  <div id="cintas" role="dialog" aria-label="Elige música"><div id="lista"></div></div>
+  <div id="tapa"></div>
+  <div id="aviso">Cargando…</div>
+</main>
+<div id="girar"></div>
+<script src="datos.js?v=202612241625"></script>
+<script src="musica.js?v=202612241625"></script>
+<script src="pss.js?v=202612241625"></script>
+<script src="nino.js?v=202612241625"></script>
+<script src="juego.js?v=202612241625"></script>
+</body>
+</html>
