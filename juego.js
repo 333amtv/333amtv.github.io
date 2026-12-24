@@ -34,6 +34,7 @@ const ENTRADAS = [
   { sala: 'calle', x: 12.6, nombre: 't1', luz: [1, .8, .45], h: [4.8, 2.4, 1.6] },    // la casa del revés
   { sala: 'calle', x: 15.6, nombre: 't1', luz: [.5, .8, 1], h: [3.4, .2, 1.1] }       // el charco con otro cielo
 ];
+if (self.Viaje) Object.assign(ENTRADAS[1], { nombre: 'tv', juega: 'viaje' }); // el viaje en silla, por el póster
 for (const e of ENTRADAS) e.sala ??= 'cuarto';
 
 // ---------- piezas dibujadas (cartelas, logo, flechas)
@@ -83,7 +84,8 @@ const programa = (vs, fs) => {
 };
 const PROY = `uniform vec3 cam;uniform vec3 lente; // lente: foco x, foco y, horizonte
 uniform vec2 curva; // el túnel serpentea
-vec4 proy(vec3 q){vec3 d=q+vec3(curva.x*sin(q.y*.55),0,curva.y*sin(q.y*.8+1.))-cam;return vec4(d.x*lente.x,d.z*lente.y+lente.z*d.y,(d.y*60.2-24.)/59.8,d.y);}`;
+uniform vec2 rumbo; // hacia dónde mira la cámara
+vec4 proy(vec3 q){vec3 d=q+vec3(curva.x*sin(q.y*.55),0,curva.y*sin(q.y*.8+1.))-cam;d.xy=vec2(d.x*rumbo.y-d.y*rumbo.x,dot(d.xy,rumbo));return vec4(d.x*lente.x,d.z*lente.y+lente.z*d.y,(d.y*60.2-24.)/59.8,d.y);}`;
 const NIEBLA = `uniform vec3 nc;uniform vec3 nd;vec3 niebla(vec3 c){return mix(c,nc,clamp((1./gl_FragCoord.w-nd.x)/nd.y,0.,1.)*nd.z);}`;
 const Pcuarto = programa(`layout(location=0)in vec3 p;layout(location=1)in vec2 u;layout(location=2)in vec3 c;out vec2 vu;out vec3 vc;${PROY}
 uniform vec3 sube;void main(){vu=u/2048.;vc=c*1.4;gl_Position=proy(p/1000.+sube);}`,
@@ -94,11 +96,11 @@ void main(){vec2 k=vec2(gl_VertexID&1,gl_VertexID>>1);vu=vec2(mix(k.x,1.-k.x,gir
 void main(){if(modo==0){vec4 a=texture(t,vu);if(a.a<.5)discard;o=vec4(a.rgb*color.rgb,1);}
 else{float r=length(vu*2.-1.);float k=modo==1?clamp(1.15-r*r,0.,1.):pow(clamp(1.-r,0.,1.),2.);o=vec4(color.rgb*k*color.a,modo==1?k*color.a:0.);}}`);
 const Pfinal = programa(`out vec2 vu;void main(){vec2 k=vec2((gl_VertexID<<1)&2,gl_VertexID&2);vu=k;gl_Position=vec4(k*2.-1.,0,1);}`,
-`in vec2 vu;uniform sampler2D t;uniform float s;out vec4 o;
+`in vec2 vu;uniform sampler2D t;uniform float s;uniform float px;out vec4 o; // px: con menos de 1, el dibujo va a más sierra
 const float B[16]=float[](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
-void main(){vec3 c=texture(t,vu).rgb;vec2 q=(vu-vec2(.5,.52))/vec2(.98,.80);c*=clamp(1.25-dot(q,q)*.8,.5,1.05);
-float g=fract(sin(dot(gl_FragCoord.xy+s,vec2(12.9898,78.233)))*43758.5453);c+=(g-.5)*.022;
-ivec2 i=ivec2(gl_FragCoord.xy)&3;o=vec4(floor(c*31.+(B[i.y*4+i.x]+.5)/16.)/31.,1);}`);
+void main(){vec3 c=texture(t,vu*px).rgb;vec2 q=(vu-vec2(.5,.52))/vec2(.98,.80);c*=clamp(1.25-dot(q,q)*.8,.5,1.05);
+float g=fract(sin(dot(floor(gl_FragCoord.xy*px)+s,vec2(12.9898,78.233)))*43758.5453);c+=(g-.5)*.022;
+ivec2 i=ivec2(gl_FragCoord.xy*px)&3;o=vec4(floor(c*31.+(B[i.y*4+i.x]+.5)/16.)/31.,1);}`);
 
 const deB64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const mallas = {};
@@ -129,7 +131,7 @@ const cargaTodo = d => Promise.all([...Object.entries(d.tx).map(([n, u]) => text
 // cada historia trae lo suyo en su archivo, datos_*.js; se pide al empezar a jugar, o al entrar si aún no ha llegado
 const trozos = {};
 function trae(k) {
-  return trozos[k] ??= new Promise((si, no) => { const e = document.createElement('script'); e.src = `datos_${k}.js?v=202612241732`; e.onload = si; e.onerror = no; document.head.append(e); })
+  return trozos[k] ??= new Promise((si, no) => { const e = document.createElement('script'); e.src = `datos_${k}.js?v=202612242040`; e.onload = si; e.onerror = no; document.head.append(e); })
     .then(async () => { const d = TROZOS[k]; Object.assign(DATOS.s, d.s); Object.assign(DATOS.i, d.i); for (const n in d.m) ponMalla(n, d.m[n]); Musica.trae(d.son); await cargaTodo(d); })
     .catch(e => { delete trozos[k]; throw e; });
 }
@@ -175,7 +177,7 @@ async function telon(cierra) { // círculo que se cierra y se abre, como en los 
   for (let i = 0; i <= 12; i++) { const k = (cierra ? 12 - i : i) / 12 * 115; t.style.background = `radial-gradient(circle at 50% 52%,transparent ${k}%,#180c18 ${k + .5}%)`; await espera(32); }
   if (!cierra) t.style.opacity = 0;
 }
-function coloca(sala, x) { Object.assign(E, { sala, x, y: SUELO_Y, dir: 0, cam: x, ade: 0, meta: null, andado: 0, quieto: 0, vy: 0, espalda: false, camy: 0 }); mira(); }
+function coloca(sala, x) { Object.assign(V, { v: [0, 1], k: 1, px: 1 }); Object.assign(E, { sala, x, y: SUELO_Y, dir: 0, cam: x, ade: 0, meta: null, andado: 0, quieto: 0, vy: 0, espalda: false, camy: 0 }); mira(); }
 async function escalera() { // andar hasta el hueco, telón y aparecer en la otra planta, o en la historia
   if (E.modo !== 'andar' || !(ENTRADAS[E.cerca]?.escalera || ENTRADAS[E.cerca]?.juega)) return;
   E.va = ENTRADAS[E.cerca]; E.xe = E.x; E.ye = E.y; E.tE = 0; E.modo = 'escalera'; suelta(); mandos(false); mira();
@@ -290,9 +292,9 @@ function malla(n) {
   const m = mallas[n]; gl.bindVertexArray(m.va);
   for (const [t, a, c] of m.g) { gl.bindTexture(gl.TEXTURE_2D, texturas[t]); gl.drawArrays(gl.TRIANGLES, a, c); }
 }
-const V = { x: 0, y: .2, z: 1.45, hz: .4333 }, N = { c: [0, 0, 0], d: [1, 1, 0], curva: [0, 0] }; // cámara y niebla
+const V = { x: 0, y: .2, z: 1.45, hz: .4333, v: [0, 1], k: 1, px: 1 }, N = { c: [0, 0, 0], d: [1, 1, 0], curva: [0, 0] }; // cámara y niebla
 function lente(P) {
-  gl.useProgram(P.p); gl.uniform3f(P.u.cam, V.x, V.y, V.z); gl.uniform3f(P.u.lente, 2 * foco() / W, 2 * foco() / H, 1 - 2 * V.hz);
+  gl.useProgram(P.p); gl.uniform3f(P.u.cam, V.x, V.y, V.z); gl.uniform3f(P.u.lente, 2 * foco() * V.k / W, 2 * foco() * V.k / H, 1 - 2 * V.hz); gl.uniform2f(P.u.rumbo, V.v[0], V.v[1]);
   if (P.u.nc) { gl.uniform3f(P.u.nc, ...N.c); gl.uniform3f(P.u.nd, ...N.d); }
   gl.uniform2f(P.u.curva, ...(P === Pcuarto ? N.curva : [0, 0])); if (P.u.tinte) gl.uniform3f(P.u.tinte, 1, 1, 1);
 }
@@ -302,16 +304,16 @@ function plano(modo, o, a, b, extra = {}) {
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 }
 function limpia(a, b, c) {
-  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, W, H);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, W * V.px, H * V.px);
   gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND); gl.clearColor(a, b, c, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 }
-function sombra(x, y, z, ancho, k) { gl.enable(gl.BLEND); gl.depthMask(false); gl.blendFunc(gl.ZERO, gl.ONE_MINUS_SRC_ALPHA); plano(1, [x, y - .24, z], [ancho * 2, 0, 0], [0, .52, 0], { color: [0, 0, 0, k] }); gl.depthMask(true); gl.disable(gl.BLEND); }
+function sombra(x, y, z, ancho, k) { gl.enable(gl.BLEND); gl.depthMask(false); gl.blendFunc(gl.ZERO, gl.ONE_MINUS_SRC_ALPHA); const [a, b] = V.v; plano(1, [x - .24 * a, y - .24 * b, z], [ancho * 2 * b, -ancho * 2 * a, 0], [.52 * a, .52 * b, 0], { color: [0, 0, 0, k] }); gl.depthMask(true); gl.disable(gl.BLEND); }
 function luz(f) { gl.enable(gl.BLEND); gl.depthMask(false); gl.blendFunc(gl.ONE, gl.ONE); gl.disable(gl.DEPTH_TEST); f(); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND); }
 function dibuja() {
   if (E.modo === 'pss') hist.dibuja(); else casa();
   // a la pantalla
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(vacio);
-  gl.useProgram(Pfinal.p); gl.uniform1f(Pfinal.u.s, Math.floor(E.t * 12) % 60); gl.bindTexture(gl.TEXTURE_2D, ftx); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.useProgram(Pfinal.p); gl.uniform1f(Pfinal.u.px, V.px); gl.uniform1f(Pfinal.u.s, Math.floor(E.t * 12) % 60); gl.bindTexture(gl.TEXTURE_2D, ftx); gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
 function casa() {
   Object.assign(V, { x: E.cam, y: .2 + E.camy, z: 1.45, hz: .4333 }); N.d = [1, 1, 0]; N.curva = [0, 0]; limpia(.45, .32, .33);
@@ -327,6 +329,7 @@ function casa() {
     gl.uniform3f(Pcuarto.u.sube, 0, 0, .07 * Math.sin(Math.floor(E.t * 12) / 12 * 1.7)); malla('flota');
   }
   gl.bindVertexArray(vacio); lente(Pplano);
+  if (E.sala === 'cuarto' && texturas.dibujo) plano(0, [3, 4.88, .25], [1.75, 0, 0], [0, 0, 2.4], { t: 'dibujo' }); // el póster: el dibujo de los dos en la silla
   // luces y sombra
   sombra(E.x, E.y, .02, .42, .62);
   luz(() => ENTRADAS.forEach((e, i) => { if (lejos(e, E.cam) < 4) { const r = e.h[2] * 1.1; plano(2, [e.x, e.h[0], e.h[1] - r], [2 * r, 0, 0], [0, 0, 2 * r], { color: [...e.luz, E.luz[i]] }); } }));
@@ -357,7 +360,7 @@ const M = {
   rayo: ([x, y]) => { const b = (y - V.hz) * H / foco(); if (b <= .03) return null; const d = V.z / b; return [V.x + (x - .5) * W / foco() * d, V.y + d]; }, // punto del mar que se toca
   destello: async () => { const t = $('tapa'); t.style.background = '#ffd9ec'; for (let i = 0; i <= 10; i++) { t.style.opacity = 1 - i / 10; await espera(45); } }, fin: () => sale(), telon
 };
-const HISTORIAS = { pss: Pss(M), nino: Nino(M), tienda: Tienda(M), super: Super(M), alicia: Alicia(M) };
+const HISTORIAS = { pss: Pss(M), nino: Nino(M), tienda: Tienda(M), super: Super(M), alicia: Alicia(M), ...(self.Viaje && { viaje: Viaje(M) }) };
 function bucle(ms) {
   requestAnimationFrame(bucle); if (parado) return;
   const dt = ultimo ? Math.min(.05, (ms - ultimo) / 1000) : 0; ultimo = ms; avanza(dt); dibuja();

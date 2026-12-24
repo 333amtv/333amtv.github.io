@@ -22,14 +22,14 @@ function Cuento(M, { primera, fondo, escenas, empieza }) {
     escena: (niebla, cerca, lejos, k, tinte = [1, 1, 1]) => { M.limpia(...niebla); M.curva(0, 0); M.niebla(niebla, cerca, lejos, k); M.tinte(tinte); M.cuarto(0, 0, 0); }
   };
   function encuadra(k) {
-    const c = escenas[P.fase].camara || {};
+    const c = escenas[P.fase].camara || {}; if (c.propia) return; // la mueve la historia
     if (c.fija) { [V.x, V.y, V.z, V.hz] = c.fija; return; }
     V.x += (P.x * (c.sigue ?? .72) - V.x) * k; V.y += (Math.max(c.min ?? -9, P.y - (c.atras ?? 3.1)) - V.y) * k; V.z = (c.z ?? 1.68) + (P.z || 0); V.hz = c.hz ?? .41;
   }
   function pon(fase) {
-    const [x, y] = escenas[fase].en || [0, 0]; Object.assign(P, { fase, x, y, z: 0, v: 0, vx: 0, tf: 0, andado: 0 }); encuadra(1); escenas[fase].llega?.();
+    const [x, y] = escenas[fase].en || [0, 0]; Object.assign(V, { v: [0, 1], k: 1 }); Object.assign(P, { fase, x, y, z: 0, v: 0, vx: 0, tf: 0, andado: 0 }); encuadra(1); escenas[fase].llega?.();
   }
-  const andando = () => !!escenas[P.fase]?.x && !P.cambiando && !P.saliendo && !P.quieto;
+  const andando = () => !!(escenas[P.fase]?.x || escenas[P.fase]?.mando) && !P.cambiando && !P.saliendo && !P.quieto;
   return {
     P, C, fondo, andando,
     empieza() { dicho = 0; Object.assign(P, { t: 0, dichos: {}, accion: null, cambiando: false, saliendo: false, quieto: false }); empieza?.(); pon(primera); M.cartela(null); },
