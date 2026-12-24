@@ -120,6 +120,23 @@ const Musica = (() => {
   const bola = v => suena(una(sueltos.bola), v, var_(.8, 1.3), var_(-.8, .8));       // repartidas de oído a oído
   const tela = (v = .5) => suena(una(sueltos.tela), v, var_(.85, 1.1), var_(-.5, .5));
   const voz = k => suena(typeof k === 'string' ? sueltos[k] : sitios[0].voces[k], .95);
+  // soniditos de las cartelas, de videojuego antiguo: notas [MIDI, cuándo, cuánto dura]
+  const SONIDITOS = {
+    jugar: [[72, 0, .09], [76, .08, .09], [79, .16, .09], [84, .24, .28]], abre: [[67, 0, .07], [74, .07, .14]], cierra: [[74, 0, .07], [67, .07, .14]],
+    entra: [[64, 0, .08], [71, .08, .08], [76, .16, .22]], asoma: [[79, 0, .05], [86, .05, .07]]
+  };
+  function sonidito(n, vol = .1) { // con un número suena el de elegir canción, cada una con su nota
+    if (!ctx) return; const t0 = ctx.currentTime + .005;
+    for (const [m, t, d] of SONIDITOS[n] || [[72 + [0, 2, 4, 7, -5][n], 0, .07], [79 + [0, 2, 4, 7, -5][n], .07, .16]]) {
+      const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain(); o.type = 'square'; o.frequency.value = hz(m); f.type = 'lowpass'; f.frequency.value = 2600;
+      g.gain.setValueAtTime(0, t0 + t); g.gain.linearRampToValueAtTime(vol, t0 + t + .004); g.gain.exponentialRampToValueAtTime(.0008, t0 + t + d); o.connect(f).connect(g).connect(ctx.destination); o.start(t0 + t); o.stop(t0 + t + d + .02);
+    }
+  }
+  let tac = 0;
+  function reloj333() { // el despertador de la mesilla: tic, tac
+    if (!ctx || ctx.state !== 'running') return; const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(); tac = 1 - tac; o.type = 'triangle'; o.frequency.setValueAtTime(tac ? 2100 : 1500, t); o.frequency.exponentialRampToValueAtTime(500, t + .03);
+    g.gain.setValueAtTime(.05, t); g.gain.exponentialRampToValueAtTime(.0005, t + .045); o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + .06);
+  }
   function soplo() { // soplar una vela
     if (!ctx) return; const n = ctx.sampleRate * .5, b = ctx.createBuffer(1, n, ctx.sampleRate), a = b.getChannelData(0); let l = 0;
     for (let i = 0; i < n; i++) { const t = i / n; l += (Math.random() * 2 - 1 - l) * .18; a[i] = l * Math.min(1, t * 9) * (1 - t) ** 1.6 * 1.6; }
@@ -138,5 +155,5 @@ const Musica = (() => {
     s.buffer = pasos[Math.random() * pasos.length | 0]; s.playbackRate.value = .94 + Math.random() * .12; g.gain.value = .22;
     s.connect(g).connect(ctx.destination); s.start();
   }
-  return { abre: () => { abre(); ctx.resume(); }, toca, paso, sitio, trae, historia, soplo, campanas, bola, tela, voz, blup: () => suena(sueltos.blup, .4, var_(.9, 1.2)), plof: () => suena(sueltos.plof, .7), pausa: si => { if (ctx) si ? ctx.suspend() : ctx.resume(); } };
+  return { abre: () => { abre(); ctx.resume(); }, toca, paso, sitio, trae, historia, sonidito, reloj: reloj333, soplo, campanas, bola, tela, voz, blup: () => suena(sueltos.blup, .4, var_(.9, 1.2)), plof: () => suena(sueltos.plof, .7), pausa: si => { if (ctx) si ? ctx.suspend() : ctx.resume(); } };
 })();

@@ -123,7 +123,7 @@ const cargaTodo = d => Promise.all([...Object.entries(d.tx).map(([n, u]) => text
 // cada historia trae lo suyo en su archivo, datos_*.js; se pide al empezar a jugar, o al entrar si aún no ha llegado
 const trozos = {};
 function trae(k) {
-  return trozos[k] ??= new Promise((si, no) => { const e = document.createElement('script'); e.src = `datos_${k}.js?v=202612241625`; e.onload = si; e.onerror = no; document.head.append(e); })
+  return trozos[k] ??= new Promise((si, no) => { const e = document.createElement('script'); e.src = `datos_${k}.js?v=202612241632`; e.onload = si; e.onerror = no; document.head.append(e); })
     .then(async () => { const d = TROZOS[k]; Object.assign(DATOS.s, d.s); for (const n in d.m) ponMalla(n, d.m[n]); Musica.trae(d.son); await cargaTodo(d); })
     .catch(e => { delete trozos[k]; throw e; });
 }
@@ -208,6 +208,13 @@ lienzo.addEventListener('pointerdown', e => {
   const r = lienzo.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * W;
   const L = SALAS[E.sala]; E.meta = Math.max(L.min, Math.min(L.max, E.cam + (px - W / 2) * (SUELO_Y - .2) / foco()));
 });
+// soniditos de las cartelas; el navegador solo deja sonar a partir del primer toque
+$('marco').addEventListener('pointerdown', () => Musica.abre(), true);
+$('marco').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const i = cintas.indexOf(b);
+  if (i >= 0) Musica.sonidito(i); else if (b === jugar) Musica.sonidito('jugar'); else if (b === musica) Musica.sonidito('abre'); else if (b === listo) Musica.sonidito('cierra');
+  else if (b === menu) Musica.sonidito(E.modo === 'pss' ? 'cierra' : 'abre'); else if (b === verbo && E.modo === 'andar') Musica.sonidito('entra');
+}, true);
 // dentro de una historia: el dedo, en cualquier sitio, hace avanzar; y hacia los lados, girar
 const dedo = { pulsa: false, lado: 0, toque: null, verbo: false };
 const enX = e => { const r = lienzo.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
@@ -227,7 +234,7 @@ addEventListener('keyup', e => { if (e.key === 'ArrowUp' || e.key === ' ') dedo.
 addEventListener('blur', suelta); addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('visibilitychange', mide); addEventListener('resize', mide);
 
-function cartela(n) { verbo.classList.toggle('nada', !n); if (!n) return; viste(verbo, n); verbo.setAttribute('aria-label', n.slice(2).toLowerCase()); verbo.classList.remove('salta'); void verbo.offsetWidth; verbo.classList.add('salta'); }
+function cartela(n) { verbo.classList.toggle('nada', !n); if (!n) return; viste(verbo, n); verbo.setAttribute('aria-label', n.slice(2).toLowerCase()); verbo.classList.remove('salta'); void verbo.offsetWidth; verbo.classList.add('salta'); if (E.modo === 'andar') Musica.sonidito('asoma', .035); }
 const lejos = (e, x) => e.sala === E.sala ? Math.abs(e.x - x) : 99;
 function mira() {
   const c = E.modo === 'andar' ? ENTRADAS.findIndex(e => lejos(e, E.x) < .75) : -1;
@@ -239,7 +246,7 @@ function mira() {
 }
 
 function avanza(dt) {
-  E.t += dt;
+  const seg = Math.floor(E.t); E.t += dt; if (seg !== Math.floor(E.t) && E.sala === 'cuarto' && E.modo !== 'pss' && E.x < 5) Musica.reloj();
   if (E.modo === 'pss') { dedo.anda = +teclas.d - +teclas.i; hist.avanza(dt, dedo); dedo.toque = null; dedo.verbo = false; return; }
   if (E.modo === 'andar') {
     let d = (teclas.d ? 1 : 0) - (teclas.i ? 1 : 0);
