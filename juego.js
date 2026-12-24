@@ -19,7 +19,7 @@ const ENTRADAS = [
   { x: 5.1, nombre: 't1', luz: [1, .85, .3], h: [3.4, .25, 1.0] },    // la trampilla del suelo
   { x: 7.3, nombre: 't2', luz: [1, .4, .65], h: [4.3, 1.2, 1.4], juega: 'nino' },    // el armario
   { x: 9.5, nombre: 't1', luz: [.4, .8, 1], h: [2.8, 2.8, 1.2] },     // la trampilla del techo
-  { x: 11.7, nombre: 't3', luz: [1, .7, .4], h: [4.9, 1.1, 1.4] },    // la puerta de la calle
+  { x: 11.7, nombre: 't3', luz: [1, .7, .4], h: [4.9, 1.1, 1.4], juega: 'tienda' },    // la puerta de la calle
   { x: -3.6, nombre: 't6', luz: [1, .65, .4], h: [4.9, 1.0, 1.4], escalera: { verbo: 'BAJAR', sala: 'cocina', x: 8.7 } },
   { sala: 'cocina', x: -1.3, nombre: 't1', luz: [1, .5, .25], h: [4.2, .45, 1.0] },   // el horno
   { sala: 'cocina', x: 1.3, nombre: 't5', luz: [1, .75, .5], h: [3.8, 1.2, 1.3] },    // la mesa del té
@@ -91,7 +91,7 @@ uniform vec3 sube;void main(){vu=u/2048.;vc=c*1.4;gl_Position=proy(p/1000.+sube)
 const Pplano = programa(`uniform vec3 o;uniform vec3 a;uniform vec3 b;uniform float giro;out vec2 vu;${PROY}
 void main(){vec2 k=vec2(gl_VertexID&1,gl_VertexID>>1);vu=vec2(mix(k.x,1.-k.x,giro),k.y);gl_Position=proy(o+a*(k.x-.5)+b*k.y);}`,
 `in vec2 vu;uniform sampler2D t;uniform int modo;uniform vec4 color;out vec4 o;
-void main(){if(modo==0){vec4 a=texture(t,vu);if(a.a<.5)discard;o=a;}
+void main(){if(modo==0){vec4 a=texture(t,vu);if(a.a<.5)discard;o=vec4(a.rgb*color.rgb,1);}
 else{float r=length(vu*2.-1.);float k=modo==1?clamp(1.15-r*r,0.,1.):pow(clamp(1.-r,0.,1.),2.);o=vec4(color.rgb*k*color.a,modo==1?k*color.a:0.);}}`);
 const Pfinal = programa(`out vec2 vu;void main(){vec2 k=vec2((gl_VertexID<<1)&2,gl_VertexID&2);vu=k;gl_Position=vec4(k*2.-1.,0,1);}`,
 `in vec2 vu;uniform sampler2D t;uniform float s;out vec4 o;
@@ -129,7 +129,7 @@ const cargaTodo = d => Promise.all([...Object.entries(d.tx).map(([n, u]) => text
 // cada historia trae lo suyo en su archivo, datos_*.js; se pide al empezar a jugar, o al entrar si aún no ha llegado
 const trozos = {};
 function trae(k) {
-  return trozos[k] ??= new Promise((si, no) => { const e = document.createElement('script'); e.src = `datos_${k}.js?v=202612241657`; e.onload = si; e.onerror = no; document.head.append(e); })
+  return trozos[k] ??= new Promise((si, no) => { const e = document.createElement('script'); e.src = `datos_${k}.js?v=202612241706`; e.onload = si; e.onerror = no; document.head.append(e); })
     .then(async () => { const d = TROZOS[k]; Object.assign(DATOS.s, d.s); for (const n in d.m) ponMalla(n, d.m[n]); Musica.trae(d.son); await cargaTodo(d); })
     .catch(e => { delete trozos[k]; throw e; });
 }
@@ -166,7 +166,7 @@ function empieza() {
   if (E.modo !== 'menu') return;
   E.modo = 'entrando';
   logo.classList.add('abajo'); jugar.classList.add('abajo'); musica.classList.add('abajo');
-  setTimeout(() => { mandos(true); E.modo = 'andar'; }, 420);
+  setTimeout(() => { mandos(true); E.modo = 'andar'; $('menu').remove(); }, 420); // el menú de entrada ya no hace falta
 }
 function mandos(si) { cruz.classList.toggle('abajo', !si); verbo.classList.toggle('abajo', !si); cruz.classList.remove('apagada'); menu.classList.toggle('nada', !si); }
 const espera = ms => new Promise(r => setTimeout(r, ms));
@@ -298,7 +298,7 @@ function lente(P) {
 }
 function plano(modo, o, a, b, extra = {}) {
   const u = Pplano.u; gl.uniform1i(u.modo, modo); gl.uniform3f(u.o, ...o); gl.uniform3f(u.a, ...a); gl.uniform3f(u.b, ...b);
-  gl.uniform1f(u.giro, extra.giro || 0); if (extra.color) gl.uniform4f(u.color, ...extra.color); if (extra.t) gl.bindTexture(gl.TEXTURE_2D, texturas[extra.t]);
+  gl.uniform1f(u.giro, extra.giro || 0); gl.uniform4f(u.color, ...(extra.color || [1, 1, 1, 1])); if (extra.t) gl.bindTexture(gl.TEXTURE_2D, texturas[extra.t]);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 }
 function limpia(a, b, c) {
@@ -356,7 +356,7 @@ const M = {
   rayo: ([x, y]) => { const b = (y - V.hz) * H / foco(); if (b <= .03) return null; const d = V.z / b; return [V.x + (x - .5) * W / foco() * d, V.y + d]; }, // punto del mar que se toca
   destello: async () => { const t = $('tapa'); t.style.background = '#ffd9ec'; for (let i = 0; i <= 10; i++) { t.style.opacity = 1 - i / 10; await espera(45); } }, fin: () => sale(), telon
 };
-const HISTORIAS = { pss: Pss(M), nino: Nino(M) };
+const HISTORIAS = { pss: Pss(M), nino: Nino(M), tienda: Tienda(M) };
 function bucle(ms) {
   requestAnimationFrame(bucle); if (parado) return;
   const dt = ultimo ? Math.min(.05, (ms - ultimo) / 1000) : 0; ultimo = ms; avanza(dt); dibuja();
