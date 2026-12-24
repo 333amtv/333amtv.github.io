@@ -2,7 +2,7 @@
 // M trae lo que comparte con la habitación (ver el final de juego.js)
 function Pss(M) {
   const { gl, V, malla, plano, lente, foco } = M;
-  const TUNEL = 14.6, OSO_Y = 25, NIVEL = -.86, PARQUE_Y = 41, LADO = 5.5; // metros
+  const TUNEL = 14.6, ENTRA = 7.6, OSO_Y = 25, NIVEL = -.86, PARQUE_Y = 41, LADO = 5.5; // metros
   const MESA = [-1.35, 2.92, 1.02], TUBO = [1.7, 2.45], VELAS = [0, 1, 2, 3, 4].map(i => { const a = i * 2 * Math.PI / 5 + .3; return [MESA[0] + .189 * Math.cos(a), MESA[1] + .189 * Math.sin(a), 1.045]; });
   const P = { fase: 'fuera' };
   const curva = y => [.42 * Math.sin(y * .55), .16 * Math.sin(y * .8 + 1)]; // el túnel serpentea
@@ -48,8 +48,8 @@ void main(){vec2 k=vec2(gl_VertexID&1,gl_VertexID>>1);vu=vec2((q.x+k.x)/6.,k.y);
   let dicho = 0;
   const di = (pieza, voz) => { M.dice(pieza); dicho = 1.9; if (voz !== undefined) Musica.voz(voz); };
   function empieza() {
-    Object.assign(P, { fase: 'tunel', x: 0, y: .9, z: 0, v: 0, t: 0, tf: 0, andado: 0, huecos: [], cuenta: 0, quieto: 0, casi: false, ositos: OSITOS.map(() => 0), oso: 0, hablo: 0, osox: undefined, saliendo: false, cambiando: false, dentro: 0, vx: 0, encontrado: false, accion: null, velas: 5, soplo: 0, noche: 0, asoman: 0, dichos: {}, vuelta: false });
-    vuelan = []; dicho = 0; V.x = curva(0)[0]; V.y = -1.05; V.z = .76; V.hz = .47; M.cartela('v_GATEAR'); M.ayuda('manten'); M.flechas(false);
+    Object.assign(P, { fase: 'tunel', x: 0, y: ENTRA, z: 0, v: 0, t: 0, tf: 0, andado: 0, huecos: [], cuenta: 0, quieto: 0, casi: false, ositos: OSITOS.map(() => 0), oso: 0, hablo: 0, osox: undefined, saliendo: false, cambiando: false, dentro: 0, vx: 0, encontrado: false, accion: null, velas: 5, soplo: 0, noche: 0, asoman: 0, dichos: {}, vuelta: false });
+    vuelan = []; dicho = 0; V.x = curva(ENTRA - 1.95)[0]; V.y = ENTRA - 1.95; V.z = .76; V.hz = .47; M.cartela('v_GATEAR'); M.ayuda('manten'); M.flechas(false);
   }
   const una = (k, pieza, voz) => { if (!P.dichos[k]) { P.dichos[k] = 1; di(pieza, voz); return true; } };
   async function cambia(f) { P.cambiando = true; await M.telon(true); f(); await M.telon(false); P.cambiando = false; }
@@ -93,7 +93,7 @@ void main(){vec2 k=vec2(gl_VertexID&1,gl_VertexID>>1);vu=vec2((q.x+k.x)/6.,k.y);
     }
     if (P.fase === 'tubo') {
       const k = Math.min(1, P.tf / 1.5); P.x += (TUBO[0] - P.x) * (1 - Math.exp(-7 * dt)); P.y += ((1.4 + 1.25 * k) - P.y) * (1 - Math.exp(-6 * dt)); P.andado += dt * 1.2; if (Math.floor(antes / .34) !== Math.floor(P.andado / .34)) Musica.tela();
-      if (P.tf > 1.3 && !P.cambiando) cambia(() => { Object.assign(P, { fase: 'tunel', vuelta: true, y: 5.2, z: 0, v: 0, tf: 0, andado: 0, accion: null }); M.cartela('v_GATEAR'); M.dice(null); });
+      if (P.tf > 1.3 && !P.cambiando) cambia(() => { Object.assign(P, { fase: 'tunel', vuelta: true, y: 9, z: 0, v: 0, tf: 0, andado: 0, accion: null }); M.cartela('v_GATEAR'); M.dice(null); });
     }
     for (const h of humo) { h.t += dt; if (h.t > 0) { h.x += h.vx * dt; h.y += h.vy * dt; h.z += h.vz * dt; } } humo = humo.filter(h => h.t < h.d);
     for (const h of chispas) { h.t += dt; h.vz -= 3.2 * dt; h.x += h.vx * dt; h.z += h.vz * dt; } chispas = chispas.filter(h => h.t < 2.2);
@@ -118,23 +118,22 @@ void main(){vec2 k=vec2(gl_VertexID&1,gl_VertexID>>1);vu=vec2((q.x+k.x)/6.,k.y);
       for (const h of chispas) plano(2, [h.x, h.y, h.z - .04], [.09, 0, 0], [0, 0, .09], { color: [...h.c, 1.6] });
     });
     if (cerca) return;
-    const anda = Math.hypot(P.v, P.vx) > .15, e = P.fase === 'tubo' ? .95 : 1;
-    const pose = P.fase === 'tubo' ? ['gatas', 'gatas_1', 'gatas2', 'gatas_3'][paso8(P.andado, 3) % 4] : !anda ? 'espalda_m' : Math.abs(P.vx) > P.v + .2 ? 'anda' + Math.floor(P.andado / 1.42 * 8) % 8 : ['espalda', 'espalda_m', 'espalda2', 'espalda_m'][paso8(P.andado, 2.6) % 4], s = M.sprite(pose), giro = pose.startsWith('anda') && P.vx < 0 ? 1 : 0;
+    const e = P.fase === 'tubo' ? .95 : 1, [pose, giro] = P.fase === 'tubo' ? [['gatas', 'gatas_1', 'gatas2', 'gatas_3'][paso8(P.andado, 3) % 4], 0] : M.camina(P), s = M.sprite(pose);
     plano(0, [P.x + (giro ? -s.c : s.c) * e, P.y, .012], [s.w * e, 0, 0], [0, 0, s.h * e], { t: 's_' + pose, giro });
   }
   function avanza(dt, mando) { // mando: pulsa (dedo puesto), lado (-1 a 1), toque (bola tocada)
     P.t += dt; P.tf += dt;
     if (dicho > 0 && (dicho -= dt) <= 0) M.dice(null);
-    const anda = P.fase === 'mar' || P.fase === 'parque' || P.fase === 'escondes', puede = !P.cambiando && (P.fase === 'tunel' || anda), meta = puede && mando.pulsa ? (P.fase === 'tunel' ? 1.25 : 1.55) : 0;
+    const anda = P.fase === 'mar' || P.fase === 'parque' || P.fase === 'escondes', puede = !P.cambiando && (P.fase === 'tunel' || anda), meta = !puede ? 0 : mando.atras ? -1.15 : mando.pulsa ? (P.fase === 'tunel' ? 1.25 : 1.55) : 0;
     P.v += (meta - P.v) * (1 - Math.exp(-(meta ? 5 : 3.5) * dt));
     const lado = mando.anda || (mando.pulsa ? mando.lado : 0); P.vx = (P.vx || 0) + ((anda && !P.cambiando ? lado * (mando.anda ? 1.5 : 1.15) : 0) - (P.vx || 0)) * (1 - Math.exp(-6 * dt)); // de lado, con las flechas o con el dedo
-    if (mando.pulsa || mando.anda) { M.ayuda(null); P.quieto = 0; } else P.quieto += dt;
-    const antes = P.andado; P.andado += P.v * dt; P.hablo -= dt;
+    if (mando.pulsa || mando.anda || mando.atras) { M.ayuda(null); P.quieto = 0; } else P.quieto += dt;
+    const antes = P.andado; P.andado += Math.abs(P.v) * dt; P.hablo -= dt;
     if (['parque', 'sopla', 'escondes', 'tubo'].includes(P.fase)) return parque(dt, mando, antes);
     if (P.fase === 'tunel') {
-      P.y += P.v * dt; P.x = curva(P.y)[0];
+      P.y = Math.max(P.vuelta ? 9 : ENTRA, P.y + P.v * dt); P.x = curva(P.y)[0];
       if (Math.floor(antes / .34) !== Math.floor(P.andado / .34)) Musica.tela();
-      if (!P.casi && P.y > 7 && !P.vuelta) { P.casi = true; di('d_casi', 'casi'); }
+      if (!P.casi && P.y > 11 && !P.vuelta) { P.casi = true; di('d_casi', 'casi'); }
       const cy = P.y - 1.95, c = curva(cy), b = Math.sin(P.andado * 5) * .012;
       V.x = c[0]; V.y = cy; V.z = .76 + c[1] + b; V.hz = .47;
       if (P.y >= TUNEL && P.vuelta) { if (!P.saliendo) { P.saliendo = true; di('d_pss', 0); M.fin(); } P.y = TUNEL; return; }
@@ -149,7 +148,7 @@ void main(){vec2 k=vec2(gl_VertexID&1,gl_VertexID>>1);vu=vec2((q.x+k.x)/6.,k.y);
       if (P.dentro && P.tf - P.dentro > 1.5) { P.fase = 'mar'; P.tf = 0; P.dentro = 0; P.v = 0; M.cartela('v_AVANZAR'); M.flechas(true); di('d_97', 1); P.cuenta = 1; }
     } else {
       // abrirse paso: recto, o hacia donde esté el dedo
-      P.y = Math.min(P.encontrado ? PARQUE_Y - 6.4 : OSO_Y - 2.55, P.y + P.v * dt); P.x = Math.max(-LADO, Math.min(LADO, P.x + P.vx * dt)); P.z = NIVEL + .035 * Math.sin(P.andado * 5);
+      P.y = Math.max(1.9, Math.min(P.encontrado ? PARQUE_Y - 6.4 : OSO_Y - 2.55, P.y + P.v * dt)); P.x = Math.max(-LADO, Math.min(LADO, P.x + P.vx * dt)); P.z = NIVEL + .035 * Math.sin(P.andado * 5);
       P.andado = antes + Math.hypot(P.v, P.vx) * dt; if (P.fase === 'oso') P.x += (P.osox - .85 - P.x) * (1 - Math.exp(-2 * dt)); // se aparta y deja ver al oso
       P.huecos = [[P.x, P.y, .30]];
       if (Math.floor(antes / .085) !== Math.floor(P.andado / .085)) Musica.bola(.28 + Math.random() * .3); // las bolas, de cerca
@@ -201,8 +200,8 @@ void main(){vec2 k=vec2(gl_VertexID&1,gl_VertexID>>1);vu=vec2((q.x+k.x)/6.,k.y);
     OSITOS.forEach((o, i) => { const k = P.ositos[i]; if (k > 0) { M.tinte(o[2]); M.cuarto(o[0], o[1], -1.55 + .95 * k * (2 - k)); malla('osom' + saluda); } }); M.tinte([1, 1, 1]);
     dibujaBolas(); M.planos(); M.luz(() => plano(2, [0, PARQUE_Y - 2, -2], [16, 0, 0], [0, 0, 13], { color: [1, .7, .5, .3] }));
     M.luz(() => plano(2, [ox, OSO_Y - .4, .3 - 1.6], [3.2, 0, 0], [0, 0, 3.2], { color: [1, .75, .45, P.oso * .22] }));
-    const pose = P.fase === 'cae' ? 'sorpresa' : P.fase === 'oso' || Math.hypot(P.v, P.vx) < .12 ? 'espalda_m' : ['espalda', 'espalda_m', 'espalda2', 'espalda_m'][paso8(P.andado, 3.2) % 4], s = M.sprite(pose);
-    if (P.fase !== 'cae' || P.tf > .35) plano(0, [P.x + s.c, P.y, P.z], [s.w, 0, 0], [0, 0, s.h], { t: 's_' + pose });
+    const [pose, giro] = P.fase === 'cae' ? ['sorpresa', 0] : P.fase === 'oso' ? ['espalda_m', 0] : M.camina(P), s = M.sprite(pose);
+    if (P.fase !== 'cae' || P.tf > .35) plano(0, [P.x + (giro ? -s.c : s.c), P.y, P.z], [s.w, 0, 0], [0, 0, s.h], { t: 's_' + pose, giro });
   }
-  return { P, fondo: 'mar', empieza, avanza, dibuja };
+  return { P, fondo: 'mar', andando: () => ['tunel', 'mar', 'parque', 'escondes'].includes(P.fase) && !P.cambiando && !P.saliendo, empieza, avanza, dibuja };
 }

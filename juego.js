@@ -44,6 +44,7 @@ const izq = pieza($('mando'), 'izq', 'izq', 'Caminar a la izquierda', true, 'aba
 const der = pieza($('mando'), 'der', 'der', 'Caminar a la derecha', true, 'abajo');
 const menu = pieza($('mando'), 'volver', 'menu', 'Elegir música', true, 'nada');
 const verbo = pieza($('mando'), 'verbo', 'v_BAJAR', 'Bajar', true, 'nada');
+const atras = pieza($('mando'), 'atras', 'v_ATRAS', 'Retroceder', true, 'nada');
 const dicho = pieza($('mando'), 'dicho', 'd_casi', '', false, 'nada');
 const nombre = pieza($('mando'), 'nombre', 't0', '', false, 'nada');
 pieza($('cintas'), 'elige', 'elige', 'Elige música', false);
@@ -123,7 +124,7 @@ const cargaTodo = d => Promise.all([...Object.entries(d.tx).map(([n, u]) => text
 // cada historia trae lo suyo en su archivo, datos_*.js; se pide al empezar a jugar, o al entrar si aún no ha llegado
 const trozos = {};
 function trae(k) {
-  return trozos[k] ??= new Promise((si, no) => { const e = document.createElement('script'); e.src = `datos_${k}.js?v=202612241632`; e.onload = si; e.onerror = no; document.head.append(e); })
+  return trozos[k] ??= new Promise((si, no) => { const e = document.createElement('script'); e.src = `datos_${k}.js?v=202612241643`; e.onload = si; e.onerror = no; document.head.append(e); })
     .then(async () => { const d = TROZOS[k]; Object.assign(DATOS.s, d.s); for (const n in d.m) ponMalla(n, d.m[n]); Musica.trae(d.son); await cargaTodo(d); })
     .catch(e => { delete trozos[k]; throw e; });
 }
@@ -154,7 +155,7 @@ let vistas = []; try { vistas = JSON.parse(localStorage.getItem('333_vistas')) |
 let parado = false, ultimo = 0;
 function pausa(si) { if (si === parado) return; parado = si; suelta(); Musica.pausa(si); if (!si) { ultimo = 0; } }
 const teclas = { i: false, d: false };
-function suelta() { teclas.i = teclas.d = dedo.pulsa = false; botones(); }
+function suelta() { teclas.i = teclas.d = dedo.pulsa = dedo.atras = false; botones(); }
 function botones() { const a = teclas.i && !teclas.d, b = teclas.d && !teclas.i; viste(izq, a ? 'izq_on' : 'izq'); viste(der, b ? 'der_on' : 'der'); }
 function empieza() {
   if (E.modo !== 'menu') return;
@@ -177,7 +178,7 @@ async function escalera() { // andar hasta el hueco, telón y aparecer en la otr
   if (E.va.juega) {
     try { await trae(E.va.juega); } catch { coloca(E.va.sala, E.va.x); await telon(false); E.modo = 'andar'; mandos(true); return; } // sin conexión: se queda en casa
     E.modo = 'pss'; Musica.sitio(ENTRADAS.map(() => 99), 0); Musica.historia(true, HISTORIAS[E.va.juega].fondo); viste(menu, 'salir'); menu.setAttribute('aria-label', 'Salir a la habitación'); menu.classList.remove('nada');
-    hist = HISTORIAS[E.va.juega]; hist.empieza();
+    $('marco').classList.add('historia'); hist = HISTORIAS[E.va.juega]; hist.empieza();
     if (!vistas.includes(E.va.juega)) { vistas.push(E.va.juega); try { localStorage.setItem('333_vistas', JSON.stringify(vistas)); } catch {} }
     dedo.pulsa = false; await telon(false); return;
   }
@@ -187,7 +188,7 @@ async function escalera() { // andar hasta el hueco, telón y aparecer en la otr
 verbo.onclick = escalera;
 async function sale() { // de la historia a la habitación, junto a la cama
   if (E.saliendo) return; E.saliendo = true; await telon(true);
-  Musica.historia(false); dicho.classList.add('nada'); E.modo = 'quieto'; mandos(false); coloca(E.va.sala, E.va.x); viste(menu, 'menu'); menu.setAttribute('aria-label', 'Elegir música'); nombre.classList.add('nada'); verbo.classList.add('nada');
+  Musica.historia(false); $('marco').classList.remove('historia'); atras.classList.add('nada'); dicho.classList.add('nada'); E.modo = 'quieto'; mandos(false); coloca(E.va.sala, E.va.x); viste(menu, 'menu'); menu.setAttribute('aria-label', 'Elegir música'); nombre.classList.add('nada'); verbo.classList.add('nada');
   await telon(false); E.saliendo = false; E.modo = 'andar'; mandos(true); E.cerca = -1; mira();
 }
 menu.onclick = () => { // elegir canción sin moverse del sitio; dentro de una historia, este botón es SALIR
@@ -216,21 +217,21 @@ $('marco').addEventListener('click', e => {
   else if (b === menu) Musica.sonidito(E.modo === 'pss' ? 'cierra' : 'abre'); else if (b === verbo && E.modo === 'andar') Musica.sonidito('entra');
 }, true);
 // dentro de una historia: el dedo, en cualquier sitio, hace avanzar; y hacia los lados, girar
-const dedo = { pulsa: false, lado: 0, toque: null, verbo: false };
+const dedo = { pulsa: false, atras: false, lado: 0, toque: null, verbo: false };
 const enX = e => { const r = lienzo.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
 $('marco').addEventListener('pointerdown', e => {
   if (E.modo !== 'pss' || e.target.closest('#volver,#izq,#der')) return;
-  e.preventDefault(); if (e.target.closest('#verbo')) { dedo.verbo = true; if (hist.P.accion) return; } const [x, y] = enX(e); dedo.id = e.pointerId; dedo.pulsa = true; dedo.lado = Math.max(-1, Math.min(1, (x - .5) * 3)); if (e.target === lienzo) dedo.toque = [x, y];
+  e.preventDefault(); if (e.target.closest('#atras')) { dedo.id = e.pointerId; dedo.atras = true; return; } if (e.target.closest('#verbo')) { dedo.verbo = true; if (hist.P.accion) return; } const [x, y] = enX(e); dedo.id = e.pointerId; dedo.pulsa = true; dedo.lado = Math.max(-1, Math.min(1, (x - .5) * 3)); if (e.target === lienzo) dedo.toque = [x, y];
 });
 addEventListener('pointermove', e => { if (dedo.pulsa && e.pointerId === dedo.id) dedo.lado = Math.max(-1, Math.min(1, (enX(e)[0] - .5) * 3)); });
-for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (e.pointerId === dedo.id) dedo.pulsa = false; });
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (e.pointerId === dedo.id) dedo.pulsa = dedo.atras = false; });
 const TECLA = { ArrowLeft: 'i', a: 'i', ArrowRight: 'd', d: 'd' };
 addEventListener('keydown', e => {
-  if (E.modo === 'pss') { if (e.key === 'ArrowUp' || e.key === ' ') { e.preventDefault(); if (!e.repeat) { dedo.lado = 0; dedo.verbo = true; } if (!hist.P.accion) dedo.pulsa = true; } const k = TECLA[e.key]; if (k) { teclas[k] = true; botones(); } return; }
+  if (E.modo === 'pss') { if (e.key === 'ArrowUp' || e.key === ' ') { e.preventDefault(); if (!e.repeat) { dedo.lado = 0; dedo.verbo = true; } if (!hist.P.accion) dedo.pulsa = true; } if (e.key === 'ArrowDown') { e.preventDefault(); dedo.atras = true; } const k = TECLA[e.key]; if (k) { teclas[k] = true; botones(); } return; }
   const k = TECLA[e.key]; if (k && E.modo === 'andar') { e.preventDefault(); E.meta = null; teclas[k] = true; botones(); }
   if (e.key === 'ArrowUp' || e.key === 'Enter' && document.activeElement === document.body) escalera();
 });
-addEventListener('keyup', e => { if (e.key === 'ArrowUp' || e.key === ' ') dedo.pulsa = false; const k = TECLA[e.key]; if (k) { teclas[k] = false; botones(); } });
+addEventListener('keyup', e => { if (e.key === 'ArrowUp' || e.key === ' ') dedo.pulsa = false; if (e.key === 'ArrowDown') dedo.atras = false; const k = TECLA[e.key]; if (k) { teclas[k] = false; botones(); } });
 addEventListener('blur', suelta); addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('visibilitychange', mide); addEventListener('resize', mide);
 
@@ -247,7 +248,7 @@ function mira() {
 
 function avanza(dt) {
   const seg = Math.floor(E.t); E.t += dt; if (seg !== Math.floor(E.t) && E.sala === 'cuarto' && E.modo !== 'pss' && E.x < 5) Musica.reloj();
-  if (E.modo === 'pss') { dedo.anda = +teclas.d - +teclas.i; hist.avanza(dt, dedo); dedo.toque = null; dedo.verbo = false; return; }
+  if (E.modo === 'pss') { dedo.anda = +teclas.d - +teclas.i; hist.avanza(dt, dedo); atras.classList.toggle('nada', !hist.andando()); dedo.toque = null; dedo.verbo = false; return; }
   if (E.modo === 'andar') {
     let d = (teclas.d ? 1 : 0) - (teclas.i ? 1 : 0);
     if (!d && E.meta !== null) { const f = E.meta - E.x; if (Math.abs(f) < VEL * dt) { E.x = E.meta; E.meta = null; } else d = Math.sign(f); }
@@ -329,6 +330,11 @@ const M = {
   camara: P => lente(P), textura: n => gl.bindTexture(gl.TEXTURE_2D, texturas[n]),
   niebla: (c, a, b, k) => { N.c = c; N.d = [a, b, k]; lente(Pcuarto); }, curva: (a, b) => { N.curva = [a, b]; },
   cuarto: (x, y, z) => { gl.useProgram(Pcuarto.p); gl.uniform3f(Pcuarto.u.sube, x, y, z); }, tinte: c => { gl.useProgram(Pcuarto.p); gl.uniform3f(Pcuarto.u.tinte, ...c); },
+  // andar dentro de una historia: de espaldas, de frente al volver atrás, o de lado
+  camina: P => {
+    const v = Math.hypot(P.v, P.vx), i = Math.floor(P.andado / 1.42 * 8) % 8; if (v < .15) return ['espalda_m', 0];
+    return Math.abs(P.vx) > Math.abs(P.v) + .2 ? ['anda' + i, P.vx < 0 ? 1 : 0] : [(P.v < 0 ? 'frente' : 'vade') + i, 0];
+  },
   planos: () => { gl.bindVertexArray(vacio); lente(Pplano); }, cartela, dice: n => { dicho.classList.toggle('nada', !n); if (n) viste(dicho, n); }, ayuda: n => { nombre.classList.toggle('nada', !n); if (n) viste(nombre, n); },
   rayo: ([x, y]) => { const b = (y - V.hz) * H / foco(); if (b <= .03) return null; const d = V.z / b; return [V.x + (x - .5) * W / foco() * d, V.y + d]; }, // punto del mar que se toca
   destello: async () => { const t = $('tapa'); t.style.background = '#ffd9ec'; for (let i = 0; i <= 10; i++) { t.style.opacity = 1 - i / 10; await espera(45); } }, fin: () => sale(), telon, flechas: si => { izq.classList.toggle('abajo', !si); der.classList.toggle('abajo', !si); }

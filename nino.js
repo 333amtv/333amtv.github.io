@@ -25,19 +25,19 @@ function Nino(M) {
     if (dicho > 0 && (dicho -= dt) <= 0) M.dice(null);
     if (P.tmira > 0 && (P.tmira -= dt) <= 0) P.mira = null;
     const libre = ['galeria', 'info', 'casa'].includes(P.fase), puede = !P.cambiando && !P.mira && (libre || P.fase === 'abrigos');
-    const meta = puede && mando.pulsa ? { abrigos: 1.35, galeria: 1.75, info: 1.3, casa: 2.7 }[P.fase] : 0, lado = mando.anda || (mando.pulsa ? mando.lado : 0);
+    const meta = !puede ? 0 : mando.atras ? -1.4 : mando.pulsa ? { abrigos: 1.35, galeria: 1.75, info: 1.3, casa: 2.7 }[P.fase] : 0, lado = mando.anda || (mando.pulsa ? mando.lado : 0);
     P.v += (meta - P.v) * (1 - Math.exp(-(meta ? 5 : 8) * dt)); P.vx += ((puede && libre ? lado * 1.6 : 0) - P.vx) * (1 - Math.exp(-7 * dt));
-    if (mando.pulsa || mando.anda) M.ayuda(null);
+    if (mando.pulsa || mando.anda || mando.atras) M.ayuda(null);
     const antes = P.andado, y0 = P.y, x0 = P.x; P.y += P.v * dt; P.x += P.vx * dt;
     const f = P.fase, k = 1 - Math.exp(-4 * dt);
     if (f === 'abrigos') {
-      P.x = .16 * Math.sin(P.y * 1.3); if (P.y > 2.6) una('mas', 'd_mas', 'mas');
+      P.y = Math.max(.5, P.y); P.x = .16 * Math.sin(P.y * 1.3); if (P.y > 2.6) una('mas', 'd_mas', 'mas');
       Object.assign(V, { x: P.x * .5, y: P.y - 1.95, z: 1.42 + .012 * Math.sin(P.andado * 9), hz: .43 });
       if (P.y >= FONDO) { P.y = FONDO; if (!P.cambiando) cambia(() => { Object.assign(P, { fase: 'galeria', x: 0, y: 1.5, v: 0, calla: 0 }); Object.assign(V, { x: 0, y: -.95, z: 1.72, hz: .40 }); M.flechas(true); Musica.campanas(.05); }); }
     } else if (f === 'galeria') {
-      P.x = Math.max(-2.9, Math.min(2.9, P.x)); P.y = Math.min(10.45, P.y);
+      P.x = Math.max(-2.9, Math.min(2.9, P.x)); P.y = Math.max(1.3, Math.min(10.45, P.y));
       for (const [ox, oy, r] of OBST) { const dx = P.x - ox || .01, dy = P.y - oy, d = Math.hypot(dx, dy); if (d < r) { P.x = ox + dx / d * r; P.y = oy + dy / d * r; if (meta) P.x += Math.sign(dx) * dt * 1.5; } } // rodea la fuente
-      if (P.y > 9.6 && meta) P.x = cerca(P.x, P.x < 0 ? -1.35 : 1.35, 1 - Math.exp(-3 * dt));
+      if (P.y > 9.6 && meta > 0) P.x = cerca(P.x, P.x < 0 ? -1.35 : 1.35, 1 - Math.exp(-3 * dt));
       const a = AVISOS[P.aviso];
       if (a && !P.cambiando && P.y >= a[0] && P.calla > (P.aviso ? 2.7 : .7)) { P.aviso++; P.calla = 0; di(a[1], a[2], 2.4); if (a[3]) { P.mira = a[3]; P.tmira = 1.9; } }
       const sube = P.y > 10 && Math.abs(Math.abs(P.x) - 1.35) < .6 && P.aviso === AVISOS.length; accion(sube ? 'v_SUBIR' : null);
@@ -63,7 +63,7 @@ function Nino(M) {
       V.y += (.55 - V.y) * k; V.z += (1.47 - V.z) * k;
       if (P.tf > 2.8 && !P.cambiando) cambia(() => { Object.assign(P, { fase: 'casa', x: 0, y: 1.5, v: 0, vx: 0, accion: null }); Object.assign(V, { x: 0, y: -.95, z: 1.72, hz: .40 }); M.flechas(true); M.cartela('v_AVANZAR'); });
     } else if (f === 'casa') { // de vuelta: entre los abrigos está su cuarto
-      P.x = Math.max(-2.6, Math.min(2.6, P.x)); for (const [ox, oy, r] of OBST.slice(1, 3)) { const dx = P.x - ox || .01, dy = P.y - oy, d = Math.hypot(dx, dy); if (d < r) { P.x = ox + dx / d * r; P.y = oy + dy / d * r; } }
+      P.x = Math.max(-2.6, Math.min(2.6, P.x)); P.y = Math.max(1.3, P.y); for (const [ox, oy, r] of OBST.slice(1, 3)) { const dx = P.x - ox || .01, dy = P.y - oy, d = Math.hypot(dx, dy); if (d < r) { P.x = ox + dx / d * r; P.y = oy + dy / d * r; } }
       if (P.y > 5.6) P.x *= Math.exp(-3 * dt);
       V.x += (P.x * .72 - V.x) * k; V.y += (Math.max(-.95, P.y - 3.1) - V.y) * k; if (P.y >= 7.8) { P.y = 7.8; if (!P.saliendo) { P.saliendo = true; M.fin(); } }
     }
@@ -76,9 +76,8 @@ function Nino(M) {
   const brillo = (x, y, z, r, c, k) => plano(2, [x, y, z - r], [2 * r, 0, 0], [0, 0, 2 * r], { color: [...c, k] });
   function el() { // el personaje, de espaldas o de lado
     if (P.mira) return pon(P.mira === 'barba' && Math.floor(P.t * 2) % 5 === 0 ? 'barba_p' : P.mira, P.x, P.y, P.z);
-    const anda = Math.hypot(P.v, P.vx) > .15; let n = 'espalda_m';
-    if (anda && Math.abs(P.vx) > P.v + .2) { const s = M.sprite(n = 'anda' + Math.floor(P.andado / 1.42 * 8) % 8), g = P.vx < 0 ? 1 : 0; return plano(0, [P.x + (g ? -s.c : s.c), P.y, .012], [s.w, 0, 0], [0, 0, s.h], { t: 's_' + n, giro: g }); }
-    if (anda) n = P.fase === 'casa' ? 'corre' + Math.floor(P.andado * 3.2) % 4 : ['espalda', 'espalda_m', 'espalda2', 'espalda_m'][Math.floor(P.andado * 2.6) % 4];
+    let [n, g] = M.camina(P); if (P.fase === 'casa' && n.startsWith('vade')) n = 'corre' + Math.floor(P.andado * 3.2) % 4;
+    if (g) { const s = M.sprite(n); return plano(0, [P.x - s.c, P.y, .012], [s.w, 0, 0], [0, 0, s.h], { t: 's_' + n, giro: 1 }); }
     pon(n, P.x, P.y, P.z + .012);
   }
   function dibuja() {
@@ -103,5 +102,5 @@ function Nino(M) {
     pon(nene, nx, 2.86, 1.068);
     if (tel) pon('tel2', -.42, 1.3, 0); else if (f === 'info') { M.sombra(P.x, P.y, .015, .42, .6); el(); }
   }
-  return { P, fondo: 'fuente', empieza, avanza, dibuja };
+  return { P, fondo: 'fuente', andando: () => ['abrigos', 'galeria', 'info', 'casa'].includes(P.fase) && !P.cambiando && !P.saliendo, empieza, avanza, dibuja };
 }
