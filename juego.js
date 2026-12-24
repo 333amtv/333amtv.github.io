@@ -22,7 +22,7 @@ const ENTRADAS = [
   { x: 11.7, nombre: 't3', luz: [1, .7, .4], h: [4.9, 1.1, 1.4], juega: 'tienda' },    // la puerta de la calle
   { x: -3.6, nombre: 't6', luz: [1, .65, .4], h: [4.9, 1.0, 1.4], escalera: { verbo: 'BAJAR', sala: 'cocina', x: 8.7 } },
   { sala: 'cocina', x: -1.3, nombre: 't1', luz: [1, .5, .25], h: [4.2, .45, 1.0] },   // el horno
-  { sala: 'cocina', x: 1.3, nombre: 't5', luz: [1, .75, .5], h: [3.8, 1.2, 1.3] },    // la mesa del té
+  { sala: 'cocina', x: 1.3, nombre: 't5', luz: [1, .75, .5], h: [3.8, 1.2, 1.3], juega: 'alicia' },    // la mesa del té
   { sala: 'cocina', x: 3.9, nombre: 't4', luz: [1, .95, .7], h: [4.3, 1.1, 1.5], juega: 'super' },    // la nevera
   { sala: 'cocina', x: 6.2, nombre: 't1', luz: [.6, .8, 1], h: [4.9, 1.7, 1.2] },     // el fregadero
   { sala: 'cocina', x: 8.7, nombre: 't7', luz: [.4, .9, .85], h: [4.9, 1.1, 1.4], escalera: { verbo: 'SUBIR', sala: 'cuarto', x: -3.6 } },
@@ -129,7 +129,7 @@ const cargaTodo = d => Promise.all([...Object.entries(d.tx).map(([n, u]) => text
 // cada historia trae lo suyo en su archivo, datos_*.js; se pide al empezar a jugar, o al entrar si aún no ha llegado
 const trozos = {};
 function trae(k) {
-  return trozos[k] ??= new Promise((si, no) => { const e = document.createElement('script'); e.src = `datos_${k}.js?v=202612241718`; e.onload = si; e.onerror = no; document.head.append(e); })
+  return trozos[k] ??= new Promise((si, no) => { const e = document.createElement('script'); e.src = `datos_${k}.js?v=202612241732`; e.onload = si; e.onerror = no; document.head.append(e); })
     .then(async () => { const d = TROZOS[k]; Object.assign(DATOS.s, d.s); Object.assign(DATOS.i, d.i); for (const n in d.m) ponMalla(n, d.m[n]); Musica.trae(d.son); await cargaTodo(d); })
     .catch(e => { delete trozos[k]; throw e; });
 }
@@ -357,7 +357,7 @@ const M = {
   rayo: ([x, y]) => { const b = (y - V.hz) * H / foco(); if (b <= .03) return null; const d = V.z / b; return [V.x + (x - .5) * W / foco() * d, V.y + d]; }, // punto del mar que se toca
   destello: async () => { const t = $('tapa'); t.style.background = '#ffd9ec'; for (let i = 0; i <= 10; i++) { t.style.opacity = 1 - i / 10; await espera(45); } }, fin: () => sale(), telon
 };
-const HISTORIAS = { pss: Pss(M), nino: Nino(M), tienda: Tienda(M), super: Super(M) };
+const HISTORIAS = { pss: Pss(M), nino: Nino(M), tienda: Tienda(M), super: Super(M), alicia: Alicia(M) };
 function bucle(ms) {
   requestAnimationFrame(bucle); if (parado) return;
   const dt = ultimo ? Math.min(.05, (ms - ultimo) / 1000) : 0; ultimo = ms; avanza(dt); dibuja();

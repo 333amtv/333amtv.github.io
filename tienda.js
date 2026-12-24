@@ -34,7 +34,7 @@ function Tienda(M) {
         camara: DESDE_ARRIBA, llega: () => { P.luces = 3; P.hora = 0; },
         pasa(dt, mando) {
           if (P.tf > .7) C.una('momento', 'd_momento', 'momento', 1.9);
-          const n = P.tf < 4 ? 3 : P.tf < 4.7 ? 2 : P.tf < 5.4 ? 1 : 0; if (n < P.luces) { P.luces = n; Musica.voz('clac'); if (!n) Musica.calla(true); }
+          if (P.tf > 4 && P.luces === 3) { Musica.voz('clac', .28); Musica.calla(true); Musica.ambiente('fluor', .65); } if (P.tf > 4) P.luces = Math.max(0, P.luces - dt * 9); // un solo clac, suave, y todo a oscuras
           if (P.tf > 7.2 && !P.hora) { P.hora = 1; M.dice('d_333'); }
           if (P.tf > 9) C.una('eco', 'd_eco', 'eco', 2); if (P.tf > 10.6) { C.accion('v_LEVANTARSE'); if (mando.verbo) { Musica.tela(.6); C.va('noche'); } }
         },
@@ -65,7 +65,7 @@ function Tienda(M) {
         }
       },
       control: { // todos sueñan a la vez
-        en: [0, .6], x: [-.5, .5], y: [.3, 21], vel: 1.9, camara: { min: -2.4, atras: 2.9, z: 1.75, hz: .43 },
+        en: [0, .6], x: [-.5, .5], y: [.3, 21], vel: 1.9, camara: { min: -2.4, atras: 2.9, z: 1.75, hz: .43 }, llega: () => Musica.ambiente('ronquidos', .6),
         pasa() { if (P.tf > .8) C.una('quien', 'd_quien', 'quien'); if (P.y > 8) C.una('sonando', 'd_sonando', 'sonando', 2.6); if (P.y > 20.4) C.va('venta'); },
         dibuja() {
           const n = [.05, .13, .13], r = respira(); C.escena(n, 5, 19, .75); malla('t_control');
@@ -74,9 +74,9 @@ function Tienda(M) {
         }
       },
       venta: { // su propio cuarto, con foco y etiqueta
-        en: [0, -.4], x: [-1.8, 1.8], y: [-.8, 6.35], camara: { min: -4, atras: 2.9, z: 1.6, hz: .42 },
+        en: [0, -.4], x: [-1.8, 1.8], y: [-.8, 6.35], camara: { min: -4, atras: 2.9, z: 1.6, hz: .42 }, llega: () => Musica.ambiente('fluor', .65),
         pasa(dt, mando) {
-          if (!P.foco && P.y > .7) { P.foco = 1; Musica.voz('clac'); } if (P.foco) P.foco += dt; if (P.foco > 2) C.una('micuarto', 'd_micuarto', 'micuarto');
+          if (!P.foco && P.y > .7) { P.foco = 1; Musica.voz('clac', .2); } if (P.foco) P.foco += dt; if (P.foco > 2) C.una('micuarto', 'd_micuarto', 'micuarto');
           if (P.etq) { if (P.t - P.etq > 1.1) C.una('todo', 'd_todo', 'todo'); if (P.t - P.etq > 3.4) { P.etq = 0; P.quieto = false; } return; }
           const tag = P.y > 5 && P.x > .95, bed = P.y > 5.2 && !tag; C.accion(tag ? 'v_MIRAR' : bed ? 'v_DORMIR' : null);
           if (mando.verbo && tag) { P.etq = P.t; P.quieto = true; P.dichos.todo = 0; C.accion(null); Musica.tela(.3); } else if (mando.verbo && bed) { Musica.tela(.6); C.va('dormir'); }
@@ -88,7 +88,7 @@ function Tienda(M) {
         }
       },
       dormir: { // se duerme en la tienda y despierta en casa, o casi
-        camara: DESDE_ARRIBA, llega: () => { P.tiron = 0; Musica.calla(false); },
+        camara: DESDE_ARRIBA, llega: () => { P.tiron = 0; Musica.calla(false); Musica.ambiente('tienda'); },
         pasa() {
           if (P.tf > 1) C.una('abrimos', 'd_abrimos', 'abrimos', 2.6); if (P.tf > 5) C.una('casa', 'd_casa', 'casa', 2.2);
           if (P.tf > 7 && !P.tiron) { P.tiron = P.t; Musica.tela(.4); } if (P.tf > 9) C.va('abierto');
