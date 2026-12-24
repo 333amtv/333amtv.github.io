@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>3:33</title>
-<meta name="claude:search" content="Juego web en vertical para el móvil. Una habitación en 3D de estilo videojuego antiguo, a las 3:33: el personaje camina con dos flechas y, al acercarse a la cama, un póster, un armario, dos trampillas o la puerta de la calle, se oyen los sonidos de cada historia. Una escalera baja a la cocina. La cama se puede jugar: un túnel de sábanas, un mar de bolas, un oso que cuenta y una tarta con velas. El armario también: un centro comercial de noche con megafonía, escaleras mecánicas y un mostrador de información. Menú con cartelas verdes para jugar y elegir música.">
+<meta name="claude:search" content="Juego web en vertical para el móvil. Una habitación en 3D de estilo videojuego antiguo, a las 3:33: el personaje camina con una cruceta y, al acercarse a la cama, un póster, un armario, dos trampillas o la puerta de la calle, se oyen los sonidos de cada historia. Una escalera baja a la cocina. La cama se puede jugar: un túnel de sábanas, un mar de bolas, un oso que cuenta y una tarta con velas. El armario también: un centro comercial de noche con megafonía, escaleras mecánicas y un mostrador de información. Menú con cartelas verdes para jugar y elegir música.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#180c18">
 <style>
@@ -19,14 +19,17 @@ button.p:focus-visible{outline:4px solid #ffce54;outline-offset:3px}
 .abajo{transform:translateY(calc(420*var(--u)))}
 .nada{opacity:0;pointer-events:none}
 #logo{bottom:calc(212*var(--u))}#jugar{bottom:calc(118*var(--u))}#musica{bottom:calc(24*var(--u))}
-#izq,#der{bottom:calc(56*var(--u))}
-#izq{left:calc(82*var(--u))}#der{left:auto;right:calc(82*var(--u));margin-right:calc(var(--w)*var(--u)/-2)}
-#nombre{bottom:calc(196*var(--u));transition:none}
-#dicho{bottom:calc(286*var(--u));transition:none}
-#verbo{bottom:calc(66*var(--u));transition:none}
-/* dentro de una historia la cartela sube y deja sitio a ATRÁS */
-#atras{bottom:calc(30*var(--u));transition:none}
-.historia #verbo{bottom:calc(106*var(--u))}.historia #nombre{bottom:calc(236*var(--u))}.historia #dicho{bottom:calc(296*var(--u))}
+#cruz{left:calc(20*var(--u));margin-left:0;bottom:calc(26*var(--u))}
+#cruz i{position:absolute;background:none center/100% 100% no-repeat;image-rendering:pixelated;width:calc(72*var(--u));height:calc(72*var(--u));opacity:0}
+#cruz i.on{opacity:1}
+#cruz .s{left:calc(96*var(--u));top:calc(8*var(--u))}#cruz .b{left:calc(96*var(--u));top:calc(184*var(--u))}
+#cruz .i{left:calc(8*var(--u));top:calc(96*var(--u))}#cruz .d{left:calc(184*var(--u));top:calc(96*var(--u))}
+#cruz.apagada{opacity:.35}
+#verbo{left:auto;margin-left:0;right:calc(20*var(--u));bottom:calc(112*var(--u))}
+#verbo.apagado{opacity:.6}
+/* en casa, el nombre de cada historia sale arriba; dentro de una historia, los textos van encima de los mandos */
+#nombre{top:calc(112*var(--u));transition:none}
+#dicho,.historia #nombre{top:auto;bottom:calc(312*var(--u));transition:none}
 #verbo.salta{animation:salta .22s steps(3)}
 @keyframes salta{0%{transform:scale(.7)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
 #volver{left:calc(18*var(--u));margin-left:0;top:calc(20*var(--u))}
@@ -52,10 +55,10 @@ button.p:focus-visible{outline:4px solid #ffce54;outline-offset:3px}
   <div id="aviso">Cargando…</div>
 </main>
 <div id="girar"></div>
-<script src="datos.js?v=202612241646"></script>
-<script src="musica.js?v=202612241646"></script>
-<script src="pss.js?v=202612241646"></script>
-<script src="nino.js?v=202612241646"></script>
-<script src="juego.js?v=202612241646"></script>
+<script src="datos.js?v=202612241657"></script>
+<script src="musica.js?v=202612241657"></script>
+<script src="pss.js?v=202612241657"></script>
+<script src="nino.js?v=202612241657"></script>
+<script src="juego.js?v=202612241657"></script>
 </body>
 </html>

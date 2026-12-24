@@ -12,10 +12,10 @@ function Nino(M) {
   const di = (pieza, voz, t = 2.2) => { M.dice(pieza); dicho = t; if (voz) Musica.voz(voz); };
   const una = (k, pieza, voz, t) => { if (!P.dichos[k]) { P.dichos[k] = 1; di(pieza, voz, t); return true; } };
   async function cambia(f) { P.cambiando = true; await M.telon(true); f(); await M.telon(false); P.cambiando = false; P.tf = 0; }
-  function accion(n) { if (P.accion !== n) { P.accion = n; M.cartela(n || 'v_AVANZAR'); } }
+  function accion(n) { if (P.accion !== n) { P.accion = n; M.cartela(n); } }
   function empieza() {
     Object.assign(P, { fase: 'abrigos', x: 0, y: .5, z: 0, v: 0, vx: 0, t: 0, tf: 0, andado: 0, aviso: 0, calla: 0, mira: null, tmira: 0, accion: null, cambiando: false, dichos: {}, lado: 1, saliendo: false, noche: 0 });
-    dicho = 0; Object.assign(V, { x: 0, y: -1.0, z: 1.42, hz: .43 }); M.cartela('v_AVANZAR'); M.ayuda('manten'); M.flechas(false);
+    dicho = 0; Object.assign(V, { x: 0, y: -1.0, z: 1.42, hz: .43 }); M.cartela(null); M.ayuda('manten');
   }
   const cerca = (a, b, k) => a + (b - a) * k;
 
@@ -25,7 +25,7 @@ function Nino(M) {
     if (dicho > 0 && (dicho -= dt) <= 0) M.dice(null);
     if (P.tmira > 0 && (P.tmira -= dt) <= 0) P.mira = null;
     const libre = ['galeria', 'info', 'casa'].includes(P.fase), puede = !P.cambiando && !P.mira && (libre || P.fase === 'abrigos');
-    const meta = !puede ? 0 : mando.atras ? -1.4 : mando.pulsa ? { abrigos: 1.35, galeria: 1.75, info: 1.3, casa: 2.7 }[P.fase] : 0, lado = mando.anda || (mando.pulsa ? mando.lado : 0);
+    const meta = !puede ? 0 : mando.atras ? -1.4 : mando.pulsa ? { abrigos: 1.35, galeria: 1.75, info: 1.3, casa: 2.7 }[P.fase] : 0, lado = mando.anda;
     P.v += (meta - P.v) * (1 - Math.exp(-(meta ? 5 : 8) * dt)); P.vx += ((puede && libre ? lado * 1.6 : 0) - P.vx) * (1 - Math.exp(-7 * dt));
     if (mando.pulsa || mando.anda || mando.atras) M.ayuda(null);
     const antes = P.andado, y0 = P.y, x0 = P.x; P.y += P.v * dt; P.x += P.vx * dt;
@@ -33,7 +33,7 @@ function Nino(M) {
     if (f === 'abrigos') {
       P.y = Math.max(.5, P.y); P.x = .16 * Math.sin(P.y * 1.3); if (P.y > 2.6) una('mas', 'd_mas', 'mas');
       Object.assign(V, { x: P.x * .5, y: P.y - 1.95, z: 1.42 + .012 * Math.sin(P.andado * 9), hz: .43 });
-      if (P.y >= FONDO) { P.y = FONDO; if (!P.cambiando) cambia(() => { Object.assign(P, { fase: 'galeria', x: 0, y: 1.5, v: 0, calla: 0 }); Object.assign(V, { x: 0, y: -.95, z: 1.72, hz: .40 }); M.flechas(true); Musica.campanas(.05); }); }
+      if (P.y >= FONDO) { P.y = FONDO; if (!P.cambiando) cambia(() => { Object.assign(P, { fase: 'galeria', x: 0, y: 1.5, v: 0, calla: 0 }); Object.assign(V, { x: 0, y: -.95, z: 1.72, hz: .40 }); Musica.campanas(.05); }); }
     } else if (f === 'galeria') {
       P.x = Math.max(-2.9, Math.min(2.9, P.x)); P.y = Math.max(1.3, Math.min(10.45, P.y));
       for (const [ox, oy, r] of OBST) { const dx = P.x - ox || .01, dy = P.y - oy, d = Math.hypot(dx, dy); if (d < r) { P.x = ox + dx / d * r; P.y = oy + dy / d * r; if (meta) P.x += Math.sign(dx) * dt * 1.5; } } // rodea la fuente
@@ -41,17 +41,17 @@ function Nino(M) {
       const a = AVISOS[P.aviso];
       if (a && !P.cambiando && P.y >= a[0] && P.calla > (P.aviso ? 2.7 : .7)) { P.aviso++; P.calla = 0; di(a[1], a[2], 2.4); if (a[3]) { P.mira = a[3]; P.tmira = 1.9; } }
       const sube = P.y > 10 && Math.abs(Math.abs(P.x) - 1.35) < .6 && P.aviso === AVISOS.length; accion(sube ? 'v_SUBIR' : null);
-      if (mando.verbo && sube && !P.mira) { P.lado = Math.sign(P.x); P.fase = 'sube'; P.tf = 0; Musica.calla(true); P.v = P.vx = 0; M.cartela(null); M.flechas(false); }
+      if (mando.verbo && sube && !P.mira) { P.lado = Math.sign(P.x); P.fase = 'sube'; P.tf = 0; Musica.calla(true); P.v = P.vx = 0; M.cartela(null); }
       V.x += (P.x * .72 - V.x) * k; V.y += (Math.max(-.95, P.y - 3.1) - V.y) * k; V.z = 1.72; V.hz = .40;
     } else if (f === 'sube') { // la escalera mecánica lo lleva
       const s = Math.max(0, Math.min(1, (P.tf - .5) / 4.6)); P.x = cerca(P.x, 1.35 * P.lado, 1 - Math.exp(-5 * dt)); P.y = 10.45 + Math.min(1, P.tf / .5) * .55 + 5.2 * s; P.z = 3.75 * s;
       V.x += (P.x * .8 - V.x) * k; V.y = P.y - 3.1; V.z = 1.72 + P.z * .92; V.hz = .40 + .04 * s;
-      if (s >= 1 && !P.cambiando) cambia(() => { Object.assign(P, { fase: 'info', x: -.5, y: .4, z: 0, v: 0, vx: 0, accion: null }); Object.assign(V, { x: 0, y: -2, z: 1.62, hz: .42 }); M.flechas(true); M.cartela('v_AVANZAR'); });
+      if (s >= 1 && !P.cambiando) cambia(() => { Object.assign(P, { fase: 'info', x: -.5, y: .4, z: 0, v: 0, vx: 0, accion: null }); Object.assign(V, { x: 0, y: -2, z: 1.62, hz: .42 }); M.cartela(null); });
     } else if (f === 'info') {
       P.x = Math.max(-1.7, Math.min(1.7, P.x)); P.y = Math.max(-.2, Math.min(1.5, P.y));
       if (P.tf > .5 && !P.cambiando) una('hola', 'd_hola', 'hola', 1.8);
       V.x += (P.x * .4 - V.x) * k; V.y += (Math.max(-2, P.y - 2.5) - V.y) * k; V.z = 1.62;
-      if (P.y > 1.1 && P.tf > 2) { Object.assign(P, { fase: 'habla', tf: 0, v: 0, vx: 0, accion: 'nada' }); M.cartela(null); M.flechas(false); }
+      if (P.y > 1.1 && P.tf > 2) { Object.assign(P, { fase: 'habla', tf: 0, v: 0, vx: 0, accion: 'nada' }); M.cartela(null); }
     } else if (f === 'habla') { // de cerca con el niño
       V.x += (.02 - V.x) * k; V.y += (.75 - V.y) * k; V.z += (1.47 - V.z) * k; V.hz = .44;
       if (P.tf > 1) una('bien', 'd_bien', 'bien'); if (P.tf > 3.6) una('mama', 'd_mama', 'mama');
@@ -61,7 +61,7 @@ function Nino(M) {
       if (P.tf > 4.2) { P.fase = 'adios'; P.tf = 0; }
     } else if (f === 'adios') {
       V.y += (.55 - V.y) * k; V.z += (1.47 - V.z) * k;
-      if (P.tf > 2.8 && !P.cambiando) cambia(() => { Object.assign(P, { fase: 'casa', x: 0, y: 1.5, v: 0, vx: 0, accion: null }); Musica.calla(false); Object.assign(V, { x: 0, y: -.95, z: 1.72, hz: .40 }); M.flechas(true); M.cartela('v_AVANZAR'); });
+      if (P.tf > 2.8 && !P.cambiando) cambia(() => { Object.assign(P, { fase: 'casa', x: 0, y: 1.5, v: 0, vx: 0, accion: null }); Musica.calla(false); Object.assign(V, { x: 0, y: -.95, z: 1.72, hz: .40 }); M.cartela(null); });
     } else if (f === 'casa') { // de vuelta: entre los abrigos está su cuarto
       P.x = Math.max(-2.6, Math.min(2.6, P.x)); P.y = Math.max(1.3, P.y); for (const [ox, oy, r] of OBST.slice(1, 3)) { const dx = P.x - ox || .01, dy = P.y - oy, d = Math.hypot(dx, dy); if (d < r) { P.x = ox + dx / d * r; P.y = oy + dy / d * r; } }
       if (P.y > 5.6) P.x *= Math.exp(-3 * dt);

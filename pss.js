@@ -49,7 +49,7 @@ void main(){vec2 k=vec2(gl_VertexID&1,gl_VertexID>>1);vu=vec2((q.x+k.x)/6.,k.y);
   const di = (pieza, voz) => { M.dice(pieza); dicho = 1.9; if (voz !== undefined) Musica.voz(voz); };
   function empieza() {
     Object.assign(P, { fase: 'tunel', x: 0, y: ENTRA, z: 0, v: 0, t: 0, tf: 0, andado: 0, huecos: [], cuenta: 0, quieto: 0, casi: false, ositos: OSITOS.map(() => 0), oso: 0, hablo: 0, osox: undefined, saliendo: false, cambiando: false, dentro: 0, vx: 0, encontrado: false, accion: null, velas: 5, soplo: 0, noche: 0, asoman: 0, dichos: {}, vuelta: false });
-    vuelan = []; dicho = 0; V.x = curva(ENTRA - 1.95)[0]; V.y = ENTRA - 1.95; V.z = .76; V.hz = .47; M.cartela('v_GATEAR'); M.ayuda('manten'); M.flechas(false);
+    vuelan = []; dicho = 0; V.x = curva(ENTRA - 1.95)[0]; V.y = ENTRA - 1.95; V.z = .76; V.hz = .47; M.cartela(null); M.ayuda('manten');
   }
   const una = (k, pieza, voz) => { if (!P.dichos[k]) { P.dichos[k] = 1; di(pieza, voz); return true; } };
   async function cambia(f) { P.cambiando = true; await M.telon(true); f(); await M.telon(false); P.cambiando = false; }
@@ -59,9 +59,9 @@ void main(){vec2 k=vec2(gl_VertexID&1,gl_VertexID>>1);vu=vec2((q.x+k.x)/6.,k.y);
   let humo = [], chispas = [];
   function llega() {
     Object.assign(P, { fase: 'parque', x: .3, y: -.2, z: 0, v: 0, vx: 0, andado: 0, tf: 0 }); vuelan = []; humo = []; chispas = [];
-    Object.assign(V, { x: .2, y: -2.05, z: 1.5, hz: .42 }); M.flechas(true); M.cartela('v_AVANZAR');
+    Object.assign(V, { x: .2, y: -2.05, z: 1.5, hz: .42 }); M.cartela(null);
   }
-  function accion(n) { if (P.accion !== n) { P.accion = n; M.cartela(n || (P.fase === 'parque' || P.fase === 'escondes' ? 'v_AVANZAR' : null)); } }
+  function accion(n) { if (P.accion !== n) { P.accion = n; M.cartela(n); } }
   function parque(dt, mando, antes) {
     if (P.fase === 'parque' || P.fase === 'escondes') {
       P.y = Math.max(-.3, Math.min(1.75, P.y + P.v * dt)); P.x = Math.max(-2.7, Math.min(2.7, P.x + P.vx * dt)); if (P.y >= 1.75) P.v = 0;
@@ -70,8 +70,8 @@ void main(){vec2 k=vec2(gl_VertexID&1,gl_VertexID>>1);vu=vec2((q.x+k.x)/6.,k.y);
       if (P.fase === 'parque' && P.tf > .9) una('tarta', 'd_tarta', 'tarta');
       if (P.dichos.tarta && P.fase === 'parque' && P.tf > 3.2 && una('tuya', 'd_tuya', 'tuya')) P.hablo = .8;
       accion(mesa ? 'v_SOPLAR' : tubo ? 'v_GATEAR' : null);
-      if (mando.verbo && mesa) { P.v = P.vx = 0; M.flechas(false); P.accion = null; cambia(() => { P.fase = 'sopla'; P.tf = 0; accion('v_SOPLAR'); Object.assign(V, { x: MESA[0] + .22, y: .72, z: 1.42, hz: .44 }); }); return; }
-      if (mando.verbo && tubo) { P.fase = 'tubo'; P.tf = 0; P.andado = 0; M.flechas(false); accion(null); M.cartela(null); return; }
+      if (mando.verbo && mesa) { P.v = P.vx = 0; P.accion = null; cambia(() => { P.fase = 'sopla'; P.tf = 0; accion('v_SOPLAR'); Object.assign(V, { x: MESA[0] + .22, y: .72, z: 1.42, hz: .44 }); }); return; }
+      if (mando.verbo && tubo) { P.fase = 'tubo'; P.tf = 0; P.andado = 0; accion(null); M.cartela(null); return; }
       if (P.fase === 'escondes') { // el oso cuenta de espaldas mientras te escondes
         if (P.tf > 3.2) una('uno', 'd_uno', 'uno'); if (P.tf > 5.4) una('dos', 'd_dos', 'dos'); if (P.tf > 7.6) una('tres', 'd_tres', 'tres');
         P.asoman = Math.min(1, P.asoman + dt * 1.6); if (P.tf > 2.4) P.noche = Math.min(1, P.noche + dt * .8);
@@ -88,12 +88,12 @@ void main(){vec2 k=vec2(gl_VertexID&1,gl_VertexID>>1);vu=vec2((q.x+k.x)/6.,k.y);
       if (!P.velas && !P.cambiando) {
         if (P.tf > .5 && !P.dichos.fiesta) { P.dichos.fiesta = 1; Musica.campanas(); Musica.blup(); for (let i = 0; i < 60; i++) chispas.push({ x: MESA[0] + .2 + Math.random() * 1.6 - .8, y: 2.6 + Math.random() * .8, z: 1.5 + Math.random() * .5, vx: Math.random() - .5, vz: 1.2 + Math.random() * 1.8, c: [[1, .4, .6], [1, .85, .3], [.4, .8, 1], [.5, 1, .6]][i % 4], t: 0 }); }
         if (P.tf > 2.1 && una('ahora', 'd_ahora', 'ahora')) P.hablo = 1.6;
-        if (P.tf > 4.1) cambia(() => { Object.assign(P, { fase: 'escondes', tf: 0, x: -.55, y: 1.0, v: 0, vx: 0, accion: null }); humo = []; chispas = []; Object.assign(V, { x: -.3, y: -1.6, z: 1.5, hz: .42 }); M.flechas(true); M.cartela('v_AVANZAR'); Musica.blup(); });
+        if (P.tf > 4.1) cambia(() => { Object.assign(P, { fase: 'escondes', tf: 0, x: -.55, y: 1.0, v: 0, vx: 0, accion: null }); humo = []; chispas = []; Object.assign(V, { x: -.3, y: -1.6, z: 1.5, hz: .42 }); M.cartela(null); Musica.blup(); });
       }
     }
     if (P.fase === 'tubo') {
       const k = Math.min(1, P.tf / 1.5); P.x += (TUBO[0] - P.x) * (1 - Math.exp(-7 * dt)); P.y += ((1.4 + 1.25 * k) - P.y) * (1 - Math.exp(-6 * dt)); P.andado += dt * 1.2; if (Math.floor(antes / .34) !== Math.floor(P.andado / .34)) Musica.tela();
-      if (P.tf > 1.3 && !P.cambiando) cambia(() => { Object.assign(P, { fase: 'tunel', vuelta: true, y: 9, z: 0, v: 0, tf: 0, andado: 0, accion: null }); M.cartela('v_GATEAR'); M.dice(null); });
+      if (P.tf > 1.3 && !P.cambiando) cambia(() => { Object.assign(P, { fase: 'tunel', vuelta: true, y: 9, z: 0, v: 0, tf: 0, andado: 0, accion: null }); M.cartela(null); M.dice(null); });
     }
     for (const h of humo) { h.t += dt; if (h.t > 0) { h.x += h.vx * dt; h.y += h.vy * dt; h.z += h.vz * dt; } } humo = humo.filter(h => h.t < h.d);
     for (const h of chispas) { h.t += dt; h.vz -= 3.2 * dt; h.x += h.vx * dt; h.z += h.vz * dt; } chispas = chispas.filter(h => h.t < 2.2);
@@ -121,12 +121,12 @@ void main(){vec2 k=vec2(gl_VertexID&1,gl_VertexID>>1);vu=vec2((q.x+k.x)/6.,k.y);
     const e = P.fase === 'tubo' ? .95 : 1, [pose, giro] = P.fase === 'tubo' ? [['gatas', 'gatas_1', 'gatas2', 'gatas_3'][paso8(P.andado, 3) % 4], 0] : M.camina(P), s = M.sprite(pose);
     plano(0, [P.x + (giro ? -s.c : s.c) * e, P.y, .012], [s.w * e, 0, 0], [0, 0, s.h * e], { t: 's_' + pose, giro });
   }
-  function avanza(dt, mando) { // mando: pulsa (dedo puesto), lado (-1 a 1), toque (bola tocada)
+  function avanza(dt, mando) { // mando: pulsa (flecha arriba), atras (abajo), anda (-1 a 1, los lados), verbo (botón de acción), toque (bola tocada)
     P.t += dt; P.tf += dt;
     if (dicho > 0 && (dicho -= dt) <= 0) M.dice(null);
     const anda = P.fase === 'mar' || P.fase === 'parque' || P.fase === 'escondes', puede = !P.cambiando && (P.fase === 'tunel' || anda), meta = !puede ? 0 : mando.atras ? -1.15 : mando.pulsa ? (P.fase === 'tunel' ? 1.25 : 1.55) : 0;
     P.v += (meta - P.v) * (1 - Math.exp(-(meta ? 5 : 3.5) * dt));
-    const lado = mando.anda || (mando.pulsa ? mando.lado : 0); P.vx = (P.vx || 0) + ((anda && !P.cambiando ? lado * (mando.anda ? 1.5 : 1.15) : 0) - (P.vx || 0)) * (1 - Math.exp(-6 * dt)); // de lado, con las flechas o con el dedo
+    const lado = mando.anda; P.vx = (P.vx || 0) + ((anda && !P.cambiando ? lado * 1.5 : 0) - (P.vx || 0)) * (1 - Math.exp(-6 * dt)); // de lado
     if (mando.pulsa || mando.anda || mando.atras) { M.ayuda(null); P.quieto = 0; } else P.quieto += dt;
     const antes = P.andado; P.andado += Math.abs(P.v) * dt; P.hablo -= dt;
     if (['parque', 'sopla', 'escondes', 'tubo'].includes(P.fase)) return parque(dt, mando, antes);
@@ -145,9 +145,9 @@ void main(){vec2 k=vec2(gl_VertexID&1,gl_VertexID>>1);vu=vec2((q.x+k.x)/6.,k.y);
       Object.assign(V, { x: 0, y: -.5, z: 1.32, hz: .42 }); P.huecos = [];
       if (P.z === NIVEL && !P.dentro) { P.dentro = P.tf; salpica(0, 1.9, 46, 3.4); Musica.plof(); for (let i = 0; i < 26; i++) setTimeout(() => Musica.bola(.5), Math.random() ** 1.6 * 1300); }
       if (P.dentro) { P.z = NIVEL + .10 * Math.exp(-(P.tf - P.dentro) * 3) * Math.sin((P.tf - P.dentro) * 9); P.huecos = [[P.x, P.y, .30]]; }
-      if (P.dentro && P.tf - P.dentro > 1.5) { P.fase = 'mar'; P.tf = 0; P.dentro = 0; P.v = 0; M.cartela('v_AVANZAR'); M.flechas(true); di('d_97', 1); P.cuenta = 1; }
+      if (P.dentro && P.tf - P.dentro > 1.5) { P.fase = 'mar'; P.tf = 0; P.dentro = 0; P.v = 0; M.cartela(null); di('d_97', 1); P.cuenta = 1; }
     } else {
-      // abrirse paso: recto, o hacia donde esté el dedo
+      // abrirse paso entre las bolas
       P.y = Math.max(1.9, Math.min(P.encontrado ? PARQUE_Y - 6.4 : OSO_Y - 2.55, P.y + P.v * dt)); P.x = Math.max(-LADO, Math.min(LADO, P.x + P.vx * dt)); P.z = NIVEL + .035 * Math.sin(P.andado * 5);
       P.andado = antes + Math.hypot(P.v, P.vx) * dt; if (P.fase === 'oso') P.x += (P.osox - .85 - P.x) * (1 - Math.exp(-2 * dt)); // se aparta y deja ver al oso
       P.huecos = [[P.x, P.y, .30]];
@@ -157,13 +157,13 @@ void main(){vec2 k=vec2(gl_VertexID&1,gl_VertexID>>1);vu=vec2((q.x+k.x)/6.,k.y);
       if (P.fase === 'mar') {
         if (P.cuenta === 1 && falta < 15) { P.cuenta = 2; di('d_98', 2); }
         if (P.cuenta === 2 && falta < 7.5) { P.cuenta = 3; di('d_99', 3); }
-        if (!P.encontrado && falta < 2.6) { P.fase = 'oso'; P.tf = 0; P.osox = P.x + .5; M.cartela(null); M.flechas(false); M.ayuda(null); di('d_100', 4); P.hablo = .8; salpica(P.osox - .45, OSO_Y - .5, 24, 3); salpica(P.osox + .45, OSO_Y - .5, 24, 3); for (let i = 0; i < 22; i++) setTimeout(() => Musica.bola(.5), Math.random() * 900); }
+        if (!P.encontrado && falta < 2.6) { P.fase = 'oso'; P.tf = 0; P.osox = P.x + .5; M.cartela(null); M.ayuda(null); di('d_100', 4); P.hablo = .8; salpica(P.osox - .45, OSO_Y - .5, 24, 3); salpica(P.osox + .45, OSO_Y - .5, 24, 3); for (let i = 0; i < 22; i++) setTimeout(() => Musica.bola(.5), Math.random() * 900); }
         if (P.encontrado && P.y > PARQUE_Y - 6.5 && !P.cambiando) { P.v = 0; Musica.plof(); cambia(llega); }
         if (P.quieto > 7 && !P.encontrado) { P.quieto = 0; di('d_pss', 0); P.hablo = 1.2; }
       }
       if (P.fase === 'oso') {
         if (P.tf > 1.15 && P.cuenta === 3) { P.cuenta = 4; di('d_te', 5); dicho = 2.6; P.hablo = 1.1; }
-        if (P.tf > 3.9) { P.fase = 'mar'; P.encontrado = true; P.quieto = 0; M.cartela('v_AVANZAR'); M.flechas(true); di('d_parque'); Musica.blup(); }
+        if (P.tf > 3.9) { P.fase = 'mar'; P.encontrado = true; P.quieto = 0; M.cartela(null); di('d_parque'); Musica.blup(); }
       }
       if (mando.toque) { const s = M.rayo(mando.toque); if (s && s[1] < V.y + 12) { salpica(s[0], s[1], 7, 1.9); Musica.bola(.6); setTimeout(() => Musica.bola(.45), 70); setTimeout(() => Musica.bola(.35), 160); } }
       const k = 1 - Math.exp(-3 * dt); V.x += ((P.fase === 'oso' ? P.osox - .42 : P.x * .92) - V.x) * k; V.y += (P.y - 2.4 - V.y) * (1 - Math.exp(-6 * dt)); V.z = 1.32 + .018 * Math.sin(P.andado * 5); V.hz = .42;
