@@ -5,8 +5,9 @@ const VEL = 1.9, ZANCADA = 1.42, SUELO_Y = 2.5, X0 = 1.75;
 // Las plantas de la casa y la calle: hasta dónde se puede andar en cada una
 // «hondo»: hasta dónde se puede ir hacia el fondo sin chocar con los muebles, en decímetros, cada medio metro desde x = -5
 const SALAS = {
-  cuarto: { min: -4.1, max: 12.4, hondo: [38, 38, 38, 40, 40, 40, 40, 30, 30, 29, 29, 29, 29, 30, 30, 40, 40, 40, 40, 34, 34, 34, 36, 32, 32, 32, 32, 35, 28, 28, 28, 40, 40, 40, 38, 38, 38] },
+  cuarto: { min: -4.1, max: 14.8, hondo: [38, 38, 38, 40, 40, 40, 40, 30, 30, 29, 29, 29, 29, 30, 30, 40, 40, 40, 40, 34, 34, 34, 36, 32, 32, 32, 32, 35, 28, 28, 28, 40, 40, 40, 38, 38, 38] },
   cocina: { min: -4.6, max: 9.2, hondo: [38, 38, 40, 40, 40, 40, 40, 40, 40, 35, 32, 32, 32, 32, 32, 28, 28, 28, 37, 37, 40, 40, 40, 40, 40, 40, 40, 40, 38, 38, 38] },
+  bano: { min: -2.7, max: 4.7, hondo: [38, 38, 38, 38, 33, 32, 32, 33, 40, 40, 40, 40, 32, 31, 31, 30, 27, 26, 26, 26, 27] },
   calle: { min: -1.4, max: 16.6, hondo: [40, 39, 39, 39, 40, 40, 40, 39, 39, 39, 40, 38, 38, 38, 38, 40, 40, 40, 40, 40, 38, 38, 37, 37, 37, 37, 38, 38, 40, 40, 40, 40, 40, 40, 39, 39, 38, 38, 38, 38, 38, 40, 40, 40, 39] }
 };
 const CERCA_Y = 2.3; // lo más cerca de la cámara
@@ -32,7 +33,11 @@ const ENTRADAS = [
   { sala: 'calle', x: 6.7, nombre: 't1', luz: [1, .5, .8], h: [4.0, 1.2, 1.4] },      // la cabina de teléfono
   { sala: 'calle', x: 9.4, nombre: 't1', luz: [1, .8, .6], h: [6.5, 2.4, 1.8] },      // la escalera que sube a una puerta en el cielo
   { sala: 'calle', x: 12.6, nombre: 't1', luz: [1, .8, .45], h: [4.8, 2.4, 1.6] },    // la casa del revés
-  { sala: 'calle', x: 15.6, nombre: 't1', luz: [.5, .8, 1], h: [3.4, .2, 1.1] }       // el charco con otro cielo
+  { sala: 'calle', x: 15.6, nombre: 't1', luz: [.5, .8, 1], h: [3.4, .2, 1.1] },      // el charco con otro cielo
+  { x: 14.2, nombre: 't9', luz: [.6, .85, 1], h: [4.9, 1.1, 1.4], escalera: { verbo: 'ENTRAR', sala: 'bano', x: 0 } },
+  { sala: 'bano', x: 0, nombre: 't7', luz: [1, .65, .4], h: [4.9, 1.1, 1.4], escalera: { verbo: 'SALIR', sala: 'cuarto', x: 14.2 } },
+  { sala: 'bano', x: -2.0, nombre: 't1', luz: [.8, .7, 1], h: [4.9, 1.8, 1.2] },     // el espejo del cielo
+  { sala: 'bano', x: 3.55, nombre: 't1', luz: [.5, .9, 1], h: [3.7, .7, 1.3] }       // la bañera de los patitos
 ];
 if (self.Viaje) Object.assign(ENTRADAS[1], { nombre: 'tv', juega: 'viaje' }); // el viaje en silla: por el póster
 for (const e of ENTRADAS) e.sala ??= 'cuarto';
@@ -131,7 +136,7 @@ const cargaTodo = d => Promise.all([...Object.entries(d.tx).map(([n, u]) => text
 // cada historia trae lo suyo en su archivo, datos_*.js; se pide al empezar a jugar, o al entrar si aún no ha llegado
 const trozos = {};
 function trae(k) {
-  return trozos[k] ??= new Promise((si, no) => { const e = document.createElement('script'); e.src = `datos_${k}.js?v=202612242120`; e.onload = si; e.onerror = no; document.head.append(e); })
+  return trozos[k] ??= new Promise((si, no) => { const e = document.createElement('script'); e.src = `datos_${k}.js?v=202612242211`; e.onload = si; e.onerror = no; document.head.append(e); })
     .then(async () => { const d = TROZOS[k]; Object.assign(DATOS.s, d.s); Object.assign(DATOS.i, d.i); for (const n in d.m) ponMalla(n, d.m[n]); Musica.trae(d.son); await cargaTodo(d); })
     .catch(e => { delete trozos[k]; throw e; });
 }
@@ -324,7 +329,7 @@ function casa() {
   } else if (E.sala === 'calle') {
     malla('cielo'); // la ballena cruza el cielo despacio, y da la vuelta
     const t = Math.floor(E.t * 12) / 12; gl.uniform3f(Pcuarto.u.sube, 21 - (t * .35 + 8) % 34, 15, 8.4 + .5 * Math.sin(t * .5)); malla('ballena');
-  } else {
+  } else if (E.sala === 'cocina') {
     malla('nev' + Math.round(E.nevera));
     gl.uniform3f(Pcuarto.u.sube, 0, 0, .07 * Math.sin(Math.floor(E.t * 12) / 12 * 1.7)); malla('flota');
   }
