@@ -129,7 +129,7 @@ const cargaTodo = d => Promise.all([...Object.entries(d.tx).map(([n, u]) => text
 // cada historia trae lo suyo en su archivo, datos_*.js; se pide al empezar a jugar, o al entrar si aún no ha llegado
 const trozos = {};
 function trae(k) {
-  return trozos[k] ??= new Promise((si, no) => { const e = document.createElement('script'); e.src = `datos_${k}.js?v=202612241714`; e.onload = si; e.onerror = no; document.head.append(e); })
+  return trozos[k] ??= new Promise((si, no) => { const e = document.createElement('script'); e.src = `datos_${k}.js?v=202612241718`; e.onload = si; e.onerror = no; document.head.append(e); })
     .then(async () => { const d = TROZOS[k]; Object.assign(DATOS.s, d.s); Object.assign(DATOS.i, d.i); for (const n in d.m) ponMalla(n, d.m[n]); Musica.trae(d.son); await cargaTodo(d); })
     .catch(e => { delete trozos[k]; throw e; });
 }
@@ -333,14 +333,15 @@ function casa() {
   // el cartel rojo flota sobre las historias que aún no se han visitado en este móvil
   ENTRADAS.forEach(e => { if (e.juega && !vistas.includes(e.juega) && lejos(e, E.cam) < 4 && E.modo !== 'menu') plano(0, [e.x, 3.1, 2.14 + .05 * Math.sin(Math.floor(E.t * 12) / 12 * 3)], [1.25, 0, 0], [0, 0, .34], { t: 'nueva' }); });
   // el personaje
-  let pose, giro = 0;
+  let pose, giro = 0, e = 1;
+  if (E.modo === 'escalera' && E.va.juega === 'pss') e = 1 - .5 * Math.max(0, Math.min(1, (E.tE - .1) / .75)); // se agacha: que no asome por encima de la cama
   if (E.modo === 'escalera') pose = E.va.juega === 'pss' ? ['gatas', 'gatas_1', 'gatas2', 'gatas_3'][Math.floor(E.tE * 7) % 4] : ['espalda', 'espalda_m', 'espalda2', 'espalda_m'][Math.floor(E.tE * 7) % 4];
   else if (E.dir) { pose = 'anda' + Math.floor(E.andado * 8) % 8; giro = E.dir < 0 ? 1 : 0; }
   else if (E.vy) pose = (E.vy > 0 ? 'vade' : 'frente') + Math.floor(E.andado * 8) % 8;
   else if (E.espalda) pose = 'espalda_m';
   else pose = E.cerca === 4 ? 'arriba_' : 'quieto';
   const s = DATOS.s[pose];
-  plano(0, [E.x + (giro ? -s.c : s.c), E.y, .012 + E.z], [s.w, 0, 0], [0, 0, s.h], { t: 's_' + pose, giro });
+  plano(0, [E.x + (giro ? -s.c : s.c) * e, E.y, .012 + E.z], [s.w * e, 0, 0], [0, 0, s.h * e], { t: 's_' + pose, giro });
 }
 const M = {
   gl, V, vacio, malla, plano, lente, foco, limpia, sombra, luz, programa, PROY, NIEBLA, sprite: n => DATOS.s[n],
